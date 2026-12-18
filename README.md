@@ -55,7 +55,9 @@ Each profile supports 24 habits with up to 96 characters each. Use Enter for a l
 
 ## Type and preview
 
-Open **Sheet font** to see your profile name in every style. Prata, Brygada 1918, Playfair Display and Neucha work across the sheet. Decorative headings use a separate face for the dates and rows. Yeseva One, Great Vibes and Viaoda Libre pair with Lora, Poiret One with Manrope, Marck Script with Nunito and Unbounded with Inter.
+Open **Name font** to see your profile name in every style. **Habit font** previews your first habit. Choose any face to keep it independent of the name, or select **Auto** to restore the recommended pairing. Both choices are saved per profile.
+
+The period controls show today’s date and ISO week. The sheet labels each month and shows the week number at the start of the range and on Mondays. Prata, Brygada 1918, Playfair Display and Neucha work across the sheet. Decorative headings use a separate face for the dates and rows. Yeseva One, Great Vibes and Viaoda Libre pair with Lora, Poiret One with Manrope, Marck Script with Nunito and Unbounded with Inter.
 
 The settings and multi-page preview scroll independently. The plus button next to the profile pencil adds a person.
 

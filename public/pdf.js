@@ -37,10 +37,10 @@ function pdfFile(images,w,h){
 
 // Use the same 1000-unit design coordinates as paginate and the CSS sheet.
 async function paintSheet(ctx,p){
- const {title,dates,weekdays,weekend,width}=layout(p)
+ const {title,dates,weekdays,weekend,width,months,weeks}=layout(p)
  const accent=colors[p.color],ink='#222828',muted='#626d6d'
  const left=44.6,right=955.4,start=left+(right-left)*width/100
- const top=176.5,body=230,bottom=646.6
+ const top=180,body=230,bottom=646.6
  const dx=(right-start)/dates.length
  const notes=withNotes(p)
  ctx.fillStyle='white'
@@ -72,14 +72,20 @@ async function paintSheet(ctx,p){
   const iw=img.naturalWidth*scale,ih=img.naturalHeight*scale
   ctx.save()
   ctx.beginPath()
-  ctx.rect(right-w,(top-h)/2,w,h)
+  ctx.rect(right-w,(160-h)/2,w,h)
   ctx.clip()
-  ctx.drawImage(img,right-(w+iw)/2,(top-ih)/2,iw,ih)
+  ctx.drawImage(img,right-(w+iw)/2,(160-ih)/2,iw,ih)
   ctx.restore()
  }
- text(p.name,left,top/2-16,titleSize(p),accent,titleWeight(p),'left',available,titleFont(p))
- text(title,left,top/2+21,18,ink,400,'left',available)
- text(t('Привычки'),left,(top+body)/2,14,muted,500)
+ text(p.name,left,64,titleSize(p),accent,titleWeight(p),'left',available,titleFont(p))
+ text(title,left,101,18,ink,400,'left',available)
+ for(const m of months){
+  const x=start+m.start*dx
+  text(m.label,x+dx*m.count/2,170,12,accent,600,'center',m.count*dx-2,'Inter')
+  if(m.start)line(x,162,x,bottom,'#98ada6',1)
+ }
+ text(t('нед.'),left,top+8,9,'#818b88',400,'left',100,'Inter')
+ text(t('Привычки'),left,top+32,14,muted,500)
  const star=new Path2D(starPath)
  dates.forEach((date,i)=>{
   const x=start+i*dx,mid=x+dx/2,day=date.getDay(),off=weekend(date)
@@ -89,8 +95,10 @@ async function paintSheet(ctx,p){
   }
   if(!i||day===1)line(x,top,x,bottom,'#98ada6',1)
   else if(!p.shape)line(x,top,x,bottom,'#bbc8c3',.85)
-  text(weekdays[day],mid,top+17,11,off?accent:muted,400,'center')
-  text(String(date.getDate()),mid,top+35,13,off?accent:ink,600,'center')
+  const week=weeks.find(w=>w.start===i)
+  if(week)text(String(week.number),mid,top+8,9,'#818b88',400,'center',dx,'Inter')
+  text(weekdays[day],mid,top+22,11,off?accent:muted,400,'center')
+  text(String(date.getDate()),mid,top+38,13,off?accent:ink,600,'center')
   if(!p.shape)return
   for(const row of p.printedRows){
    const size=Math.min(dx*.76,25,230*row.height/416.6)
@@ -112,7 +120,7 @@ async function paintSheet(ctx,p){
  })
  for(const {lines,y,height,size} of p.printedRows){
   if(y>body)line(left,y,right,y,'#b7c5c0',.95)
-  lines.forEach((s,i)=>text(s,left,y+height/2+(i-(lines.length-1)/2)*size*1.2,size,ink,400,'left',start-left-9))
+  lines.forEach((s,i)=>text(s,left,y+height/2+(i-(lines.length-1)/2)*size*1.2,size,ink,400,'left',start-left-9,habitFont(p)))
  }
  for(const y of [top,body,bottom])line(left,y,right,y,accent,y===body?1.2:1.4)
 }

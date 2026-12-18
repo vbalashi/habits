@@ -2,11 +2,12 @@
 const fonts=['Inter','Lora','Nunito','Manrope',
  'Prata','Brygada 1918','Playfair Display','Neucha','Yeseva One','Poiret One','Great Vibes','Marck Script','Unbounded','Viaoda Libre']
 // Decorative faces are reserved for the name. Use the paired text face
-// for dates, habits and line measurement across all three outputs.
+// for dates and as the default for habit labels.
 const pairs={'Yeseva One':'Lora','Poiret One':'Manrope','Great Vibes':'Lora',
  'Marck Script':'Nunito',Unbounded:'Inter','Viaoda Libre':'Lora'}
 const titleFont=p=>fonts.includes(p.font)?p.font:'Inter'
 const fontOf=p=>pairs[titleFont(p)]||titleFont(p)
+const habitFont=p=>fonts.includes(p.habitFont)?p.habitFont:fontOf(p)
 const titleWeight=p=>['Inter','Lora','Manrope','Nunito','Playfair Display','Brygada 1918'].includes(titleFont(p))?600:400
 function titleSize(p){
  const size=['Great Vibes','Marck Script','Poiret One','Viaoda Libre'].includes(p.font)?42:33.8
@@ -44,7 +45,7 @@ function wrapLabel(label,font,size,available){
 function paginate(p){
  const count=period(p).dates.length
  const width=Math.max(count<=7?29:count<=14?25:19,p.rows.some(s=>s.length>26)?28:0)
- const available=9.108*width-14,font=fontOf(p)
+ const available=9.108*width-14,font=habitFont(p)
  const groups=[[]],total=416.6,minRow=total/12
  let remaining=total
  for(const label of p.rows){
@@ -79,4 +80,27 @@ function paginate(p){
   }
   return {...p,width,printedRows:rows,folio:groups.length>1?' · '+(index+1)+'/'+groups.length:''}
  })
+}
+
+// ISO weeks start on Monday and belong to the year of their Thursday.
+function weekNumber(date){
+ const thursday=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()))
+ thursday.setUTCDate(thursday.getUTCDate()+3-(thursday.getUTCDay()+6)%7)
+ return 1+Math.floor((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/604800000)
+}
+function calendarBands(dates,width){
+ const dx=910.8*(1-width/100)/dates.length
+ const months=[]
+ const weeks=[]
+ dates.forEach((date,i)=>{
+  if(!i||date.getDate()===1)months.push({date,start:i,count:0})
+  months.at(-1).count++
+  if(!i||date.getDay()===1)weeks.push({start:i,number:weekNumber(date)})
+ })
+ for(const group of months){
+  const space=dx*group.count
+  const month=space<29?'2-digit':space<95?'short':'long'
+  group.label=group.date.toLocaleDateString(language,{month}).replace(/\.$/,'')
+ }
+ return {months,weeks}
 }

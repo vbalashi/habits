@@ -83,6 +83,24 @@ with sync_playwright() as pw:
             p.printedRows.every(r=>r.size>=12&&r.lines.length*r.size*1.2<r.height))""")
         assert page.evaluate("""()=>[...document.querySelectorAll('.paper tbody th')].every(e=>
             e.scrollWidth<=e.clientWidth+1)""")
+    # A manual body face survives name changes until Auto is explicitly chosen.
+    page.click('[data-action=habitFonts]')
+    page.click('[data-action="habitFont:Neucha"]')
+    page.click('[data-action=fonts]')
+    page.click('[data-action="font:Great Vibes"]')
+    assert page.evaluate("()=>habitFont(active())==='Neucha' && fontOf(active())==='Lora'")
+    assert 'Neucha' in page.locator('.paper tbody').first.evaluate('e=>getComputedStyle(e).fontFamily')
+    assert 'Great Vibes' in page.locator('.paper h1').first.evaluate('e=>getComputedStyle(e).fontFamily')
+    page.click('[data-action=habitFonts]')
+    page.click('[data-action="habitFont:auto"]')
+    assert page.evaluate("()=>!('habitFont' in active()) && habitFont(active())==='Lora'")
+    page.evaluate("()=>{active().days=30;active().start='2026-12-29';render()}")
+    assert page.locator('.paper .months').first.locator('span').count()==2
+    weeks=page.locator('.paper thead').first.locator('th:not(:first-child) .week').all_text_contents()
+    assert [w for w in weeks if w]==['53','1','2','3','4']
+    page.click('[data-action=habitFonts]')
+    page.click('[data-action="habitFont:Unbounded"]')
+    expected=page.locator('.paper article').count()
     with page.expect_download() as event:
         page.click('[data-action=pdf]')
     assert len(PdfReader(event.value.path(),strict=True).pages)==expected

@@ -30,6 +30,8 @@ class FamilyTest(unittest.TestCase):
                 profile['rows']=['Я'*96]*24
                 self.assertTrue(server.valid([dict(profile,font='Lora')]))
                 self.assertFalse(server.valid([dict(profile,font='Other')]))
+                self.assertTrue(server.valid([dict(profile,font='Prata',habitFont='Nunito')]))
+                self.assertFalse(server.valid([dict(profile,habitFont='Other')]))
                 self.assertFalse(server.valid([dict(profile,rows=['x'*97])]))
                 profile['rows']=['']*25
                 self.assertEqual(put(1),400)

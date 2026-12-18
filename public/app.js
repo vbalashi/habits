@@ -38,20 +38,23 @@ function layout(p){
  const {title,dates}=period(p)
  const weekdays={ru:'вс пн вт ср чт пт сб',en:'Su Mo Tu We Th Fr Sa',nl:'zo ma di wo do vr za'}[language].split(' ')
  const weekend=d=>[0,6].includes(d.getDay())
- return {title:title+p.folio,dates,weekdays,weekend,rowCount:p.printedRows.length,width:p.width}
+ return {...calendarBands(dates,p.width),title:title+p.folio,dates,weekdays,weekend,rowCount:p.printedRows.length,width:p.width}
 }
 function sheets(p){return paginate(p).map(sheet).join('')}
 function sheet(p){
- const {title,dates,weekdays,weekend,rowCount,width}=layout(p)
+ const {title,dates,weekdays,weekend,rowCount,width,months,weeks}=layout(p)
  const mark=p.shape===1?'<circle cx="12" cy="12" r="9.5"/>':`<path d="${starPath}"/>`
  const cells=dates.map(()=>p.shape?`<td><svg aria-hidden="true" viewBox="0 0 24 24">${mark}</svg></td>`:'<td></td>').join('')
  return `<article style="font-family:'${fontOf(p)}',sans-serif;--accent:${colors[p.color]};--cols:${dates.length};--rows:${rowCount};--label:${width}%">
  <section><div><h1 style="font-family:'${titleFont(p)}';font-size:${titleSize(p)/10}cqw;font-weight:${titleWeight(p)}">${esc(p.name)}</h1>${title}</div>${art(p)}</section>
- <table><colgroup><col style="width:var(--label)">${dates.map(d=>'<col class="'+(weekend(d)?'weekend ':'')+(d.getDay()===1?'monday':'')+'">').join('')}</colgroup>
- <thead><tr><th>${t('Привычки')}</th>${dates.map(d=>`<th class="${weekend(d)?'off':''}"><small>${weekdays[d.getDay()]}</small>${d.getDate()}</th>`).join('')}</tr></thead>
- <tbody class="s${p.shape}${p.shape&&withNotes(p)?' notes':''}">${p.printedRows.map(row=>`<tr style="height:${row.height/10}cqw;--rows:${416.6/row.height}"><th style="font-size:${row.size/10}cqw">${row.lines.map(esc).join('<br>')}</th>${cells}</tr>`).join('')}</tbody></table></article>`
+ <div class="months">${months.map(m=>`<span style="grid-column:span ${m.count}">${m.label}</span>`).join('')}</div>
+ <table><colgroup><col style="width:var(--label)">${dates.map(d=>'<col class="'+(weekend(d)?'weekend ':'')+(d.getDay()===1||d.getDate()===1?'monday':'')+'">').join('')}</colgroup>
+ <thead><tr><th><small class="week">${t('нед.')}</small>${t('Привычки')}</th>${dates.map((d,i)=>`<th class="${weekend(d)?'off':''}"><small class="week">${weeks.find(w=>w.start===i)?.number||''}</small><small>${weekdays[d.getDay()]}</small>${d.getDate()}</th>`).join('')}</tr></thead>
+ <tbody style="font-family:'${habitFont(p)}',sans-serif" class="s${p.shape}${p.shape&&withNotes(p)?' notes':''}">${p.printedRows.map(row=>`<tr style="height:${row.height/10}cqw;--rows:${416.6/row.height}"><th style="font-size:${row.size/10}cqw">${row.lines.map(esc).join('<br>')}</th>${cells}</tr>`).join('')}</tbody></table></article>`
 }
 function render(){
+ const today=new Date()
+ document.documentElement.dataset.day=iso(today)
  const settingsTop=$('aside')?.scrollTop||0
  const previewTop=$('.previewScroll')?.scrollTop||0
  const p=active(),pages=paginate(p)
@@ -65,12 +68,15 @@ function render(){
  <div class="people">${family.map((v,i)=>opt('person:'+i,'<span>'+(art(v)||esc(v.name[0]))+'</span><em>'+esc(v.name)+'</em>',p.id===v.id)).join('')}
  </div>
  ${demo?btn('first',t('Примеры · Создать свою семью'),'demo'):''}</div>
- <div class="block"><h2>${t('Период')}</h2><div class="segments">${[7,14,30,0].map((n,i)=>opt('days:'+n,[t('Неделя'),t('2 недели'),t('30 дней'),t('Месяц')][i],p.days===n)).join('')}</div>
+ <div class="block"><h2>${t('Период')}<small class="today">${t('Сегодня')} · ${today.toLocaleDateString(language,{day:'numeric',month:'long'})} · ${t('нед.')} ${weekNumber(today)}</small></h2><div class="segments">${[7,14,30,0].map((n,i)=>opt('days:'+n,[t('Неделя'),t('2 недели'),t('30 дней'),t('Месяц')][i],p.days===n)).join('')}</div>
  <div class="date">${btn('prev',icon('chevron-left'),'plain',t('Назад'))}${btn('date',esc(shortDate(p)),'plain',t('Выбрать дату'))}${btn('next',icon('chevron-right'),'plain',t('Вперёд'))}</div>
  <div class="rangeLinks">${btn('range',icon('calendar',15)+t('От и до'),'plain')}${p.days?btn('fromNow',t('С сегодняшнего дня'),'plain'):''}</div></div>
  <div class="block"><h2>${t('Макет')}</h2><div class="layouts">${shapes.map(t).map((s,i)=>opt('shape:'+i,icon(icons[i],20)+s,p.shape===i)).join('')}</div>
  ${p.shape?`<label class="notesToggle"><input type="checkbox" data-notes ${withNotes(p)?'checked':''}>${t('Оставить место для заметок')}</label>`:''}
- ${btn('fonts',t('Шрифт листа')+`<small style="font-family:'${titleFont(p)}'">${titleFont(p)}</small>`+icon('chevron-right'),'disclose fontChoice')}
+ <div class="fontChoices">
+ ${btn('fonts',t('Шрифт имени')+`<small style="font-family:'${titleFont(p)}'">${titleFont(p)}</small>`+icon('chevron-right'),'disclose fontChoice')}
+ ${btn('habitFonts',t('Шрифт привычек')+`<small>${p.habitFont?'':t('Авто')+' · '}${habitFont(p)}</small>`+icon('chevron-right'),'disclose fontChoice')}
+ </div>
  <h2>${t('Цвет')}</h2><div class="colors">${colors.map((c,i)=>btn('color:'+i,i===p.color?icon('check'):'','swatch',[t('Зелёный'),t('Синий'),t('Сиреневый'),t('Терракота'),t('Охра'),t('Графит')][i],'style="--c:'+c+'" aria-pressed="'+(i===p.color)+'"')).join('')}</div></div>
  ${[['rows','list',t('Привычки'),p.rows.length],['art','image',t('Рисунок'),t(artNames[p.art])]].map(([a,i,t,s])=>btn(a,icon(i)+t+'<small>'+s+'</small>'+icon('chevron-right'),'disclose')).join('')}
  </aside>
@@ -249,13 +255,18 @@ document.onchange=e=>{
 document.onclick=e=>{
  const [a,k]=e.target.closest('button')?.dataset.action?.split(':')||[]
  const p=active(),{d}=period(p)
- if(a==='fonts'){
+ if(a==='fonts'||a==='habitFonts'){
+  const habits=a==='habitFonts'
+  const sample=habits?(p.rows.find(s=>s.trim())||t('Привычки')):p.name
+  const tile=(font,caption,selected,action)=>opt(action,`<span style="font-family:'${font}';font-weight:${habits?400:titleWeight({font})}">${esc(sample)}</span><small>${caption}</small>`,selected)
+
   const tiles=fonts.map(font=>{
-   const style={font}
-   const caption=pairs[font]?font+' + '+pairs[font]:font
-   return opt('font:'+font,`<span style="font-family:'${font}';font-weight:${titleWeight(style)}">${esc(p.name)}</span><small>${caption}</small>`,font===titleFont(p))
+   if(habits)return tile(font,font,font===p.habitFont,'habitFont:'+font)
+   const caption=!p.habitFont&&pairs[font]?font+' + '+pairs[font]:font
+   return tile(font,caption,font===titleFont(p),'font:'+font)
   })
-  dialog.innerHTML=`<h2>${t('Шрифт листа')}${btn('close',icon('x'),'plain',t('Закрыть'))}</h2><div class="fontPicker">${tiles.join('')}</div>`
+  if(habits)tiles.unshift(tile(fontOf(p),t('Авто')+' · '+fontOf(p),!p.habitFont,'habitFont:auto'))
+  dialog.innerHTML=`<h2>${t(habits?'Шрифт привычек':'Шрифт имени')}${btn('close',icon('x'),'plain',t('Закрыть'))}</h2><div class="fontPicker ${habits?'habitSamples':''}">${tiles.join('')}</div>`
   dialog.showModal()
   dialog.querySelector('.selected').scrollIntoView({block:'nearest'})
   return
@@ -284,6 +295,11 @@ document.onclick=e=>{
   p.days=Number(k)
   if(p.days===30)p.start=iso(new Date())
   if(!p.days)p.start=iso(new Date(d.getFullYear(),d.getMonth(),1))}
+ else if(a==='habitFont'){
+  if(k==='auto')delete p.habitFont
+  else p.habitFont=k
+  dialog.close()
+ }
  else if(a==='font'){p.font=k;dialog.close()}
  else if(a==='color'||a==='shape')p[a]=Number(k)
  else return
@@ -306,3 +322,10 @@ async function init(){
 
 init().catch(()=>$('#app').textContent=t('Не удалось открыть профили. Обновите страницу.'))
 document.fonts.onloadingdone=()=>{if(family)render()}
+
+// A tablet may stay open overnight or resume after several days.
+function refreshDay(){
+ if(family&&!document.hidden&&document.documentElement.dataset.day!==iso(new Date()))render()
+}
+document.addEventListener('visibilitychange',refreshDay)
+setInterval(refreshDay,60000)

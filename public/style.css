@@ -56,12 +56,12 @@ small{margin-left:auto;color:var(--muted);font-weight:400;font-size:13px}
 .paper,#print{container-type:inline-size}
 
 article{aspect-ratio:297/210;background:white;width:100%;padding:0 4.46cqw;color:#222828;overflow:hidden;--tint:color-mix(in srgb,var(--accent) 8%,white)}
-section{height:17.65cqw;display:flex;align-items:center;justify-content:space-between;font-size:1.8cqw}
+section{height:16cqw;display:flex;align-items:center;justify-content:space-between;font-size:1.8cqw}
 section img{height:16cqw;width:16cqw;object-fit:cover}
 h1{font-size:3.38cqw;font-weight:600;letter-spacing:normal;color:var(--accent);margin-bottom:.65cqw}
 table{width:100%;table-layout:fixed;border-collapse:collapse;border-block:.14cqw solid var(--accent);font-size:1.47cqw}
 thead{border-bottom:.12cqw solid var(--accent)}
-thead tr{height:5.35cqw}
+thead tr{height:5cqw}
 thead th{font-weight:600;font-size:1.3cqw}
 th small{display:block;color:var(--muted);font-size:1.1cqw;margin-bottom:.3cqw}
 th:first-child{text-align:left;padding-right:.8cqw;overflow-wrap:anywhere;font-weight:400}
@@ -200,8 +200,9 @@ tbody th{white-space:nowrap;line-height:1.2}
 @font-face{font-family:"Marck Script";src:url(marckscript.woff2);font-weight:400}
 @font-face{font-family:"Unbounded";src:url(unbounded.woff2);font-weight:400 700}
 @font-face{font-family:"Viaoda Libre";src:url(viaodalibre.woff2);font-weight:400}
-.fontChoice{margin:-6px 0 16px;height:46px}
-.fontChoice small{font-size:16px;max-width:52%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fontChoices{margin:-6px 0 16px}
+.fontChoice{height:46px;gap:6px}
+.fontChoice small{font-size:15px;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog:has(.fontPicker){width:min(94vw,800px)}
 .fontPicker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow:auto;max-height:68dvh;overscroll-behavior:contain;padding:3px}
 .fontPicker button{padding:10px;flex-direction:column;gap:4px;min-height:94px}
@@ -246,3 +247,10 @@ dialog:has(.fontPicker){width:min(94vw,800px)}
   aside,.previewScroll{overflow:visible;max-height:none}
  }
 }
+.fontChoice[data-action=habitFonts] small{font-size:12px;white-space:normal;line-height:1.3;text-align:right}
+.fontPicker.habitSamples span{font-size:18px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.today{font-size:11px;text-align:right}
+.months{height:2cqw;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));margin-left:var(--label);text-align:center;align-items:center;color:var(--accent);font:600 1.2cqw Inter,sans-serif}
+.months span+span{border-left:.1cqw solid #98ada6}
+thead th{line-height:1.15}
+thead th small.week{font:400 .9cqw/1.2 Inter,sans-serif;height:1.08cqw;margin:0 0 .15cqw;color:#818b88}

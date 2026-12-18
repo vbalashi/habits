@@ -1,5 +1,9 @@
 const messages={
- 'Шрифт листа':['Sheet font','Lettertype'],
+ 'Шрифт имени':['Name font','Lettertype naam'],
+ 'Шрифт привычек':['Habit font','Lettertype gewoontes'],
+ 'Авто':['Auto','Auto'],
+ 'Сегодня':['Today','Vandaag'],
+ 'нед.':['wk','wk'],
  'Страниц':['Pages','Pagina’s'],
  'Страница':['Page','Pagina'],
  'До 24 привычек. На листе до 12 строк. Длинные названия переносятся и могут занять больше места.':['Up to 24 habits and 12 rows per sheet. Long names wrap and may take more space.','Maximaal 24 gewoontes en 12 rijen per blad. Lange namen lopen door op de volgende regel en kunnen meer ruimte innemen.'],

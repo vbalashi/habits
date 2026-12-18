@@ -12,6 +12,11 @@ with sqlite3.connect(db) as con:
     con.execute("INSERT INTO family SELECT 0,'[]' WHERE NOT EXISTS (SELECT 1 FROM family)")
 
 
+FONTS = ("Inter","Lora","Nunito","Manrope",
+                "Prata","Brygada 1918","Playfair Display","Neucha","Yeseva One",
+                "Poiret One","Great Vibes","Marck Script","Unbounded","Viaoda Libre")
+
+
 def valid(profiles):
     if not isinstance(profiles, list) or not 1 <= len(profiles) <= 24:
         return False
@@ -19,11 +24,9 @@ def valid(profiles):
     for p in profiles:
         if not isinstance(p,dict) or type(p.get("notes",False)) is not bool:
             return False
-        if p.get("font","Inter") not in ("Inter","Lora","Nunito","Manrope",
-                "Prata","Brygada 1918","Playfair Display","Neucha","Yeseva One",
-                "Poiret One","Great Vibes","Marck Script","Unbounded","Viaoda Libre"):
+        if any(p.get(key,"Inter") not in FONTS for key in ("font","habitFont")):
             return False
-        if set(p) - {"notes","font"} != {"id","name","art","color","days","start","shape","rows"}:
+        if set(p) - {"notes","font","habitFont"} != {"id","name","art","color","days","start","shape","rows"}:
             return False
         if not isinstance(p["id"], str) or not 1 <= len(p["id"]) <= 64 or p["id"] in ids:
             return False
