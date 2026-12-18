@@ -27,7 +27,11 @@ class FamilyTest(unittest.TestCase):
                 self.assertEqual(put(0),200)
                 self.assertEqual(put(0),409)
                 self.assertEqual(json.load(urlopen(url))['profiles'],[profile])
-                profile['rows']=['']*13
+                profile['rows']=['Я'*96]*24
+                self.assertTrue(server.valid([dict(profile,font='Lora')]))
+                self.assertFalse(server.valid([dict(profile,font='Other')]))
+                self.assertFalse(server.valid([dict(profile,rows=['x'*97])]))
+                profile['rows']=['']*25
                 self.assertEqual(put(1),400)
                 profile["rows"]=["Читать"]
                 for days in (0,1,7,13,14,30):
@@ -37,4 +41,7 @@ class FamilyTest(unittest.TestCase):
                 for art in range(23):
                     self.assertTrue(server.valid([dict(profile,art=art)]))
                 self.assertFalse(server.valid([dict(profile,art=23)]))
+                for notes in (True,False):
+                    self.assertTrue(server.valid([dict(profile,notes=notes)]))
+                self.assertFalse(server.valid([dict(profile,notes=1)]))
                 http.shutdown()

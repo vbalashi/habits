@@ -17,7 +17,11 @@ def valid(profiles):
         return False
     ids = set()
     for p in profiles:
-        if set(p) != {"id","name","art","color","days","start","shape","rows"}:
+        if not isinstance(p,dict) or type(p.get("notes",False)) is not bool:
+            return False
+        if p.get("font","Inter") not in ("Inter","Lora","Nunito","Manrope"):
+            return False
+        if set(p) - {"notes","font"} != {"id","name","art","color","days","start","shape","rows"}:
             return False
         if not isinstance(p["id"], str) or not 1 <= len(p["id"]) <= 64 or p["id"] in ids:
             return False
@@ -31,15 +35,15 @@ def valid(profiles):
             return False
         if p["start"] and date.fromisoformat(p["start"]).isoformat() != p["start"]:
             return False
-        if not isinstance(p["start"],str) or not isinstance(p["rows"], list) or not 1 <= len(p["rows"]) <= 12:
+        if not isinstance(p["start"],str) or not isinstance(p["rows"], list) or not 1 <= len(p["rows"]) <= 24:
             return False
-        if not all(isinstance(s,str) and len(s)<=48 for s in p["rows"]):
+        if not all(isinstance(s,str) and len(s)<=96 for s in p["rows"]):
             return False
     return True
 
 
 class Handler(SimpleHTTPRequestHandler):
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".webp": "image/webp", ".woff2": "font/woff2"}
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".webp": "image/webp", ".ttf": "font/ttf", ".woff2": "font/woff2"}
 
     def __init__(self,*args):
         super().__init__(*args,directory="public")
@@ -72,7 +76,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(403)
         try:
             size = int(self.headers["Content-Length"])
-            if not 0 < size <= 100000 or self.headers.get_content_type() != "application/json":
+            if not 0 < size <= 300000 or self.headers.get_content_type() != "application/json":
                 return self.reply(400)
             payload = json.loads(self.rfile.read(size))
             profiles,rev = payload["profiles"],payload["rev"]

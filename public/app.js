@@ -32,47 +32,32 @@ function profile(name,art=0,rows=Array(6).fill('')){
 }
 let family,rev,current,queue=Promise.resolve(),blocked=false,demo=false
 const active=()=>family.find(p=>p.id===current)||family[0]
-// Match the table's line-height and available space in a 1000-unit A4 canvas.
-const measure=document.createElement('canvas').getContext('2d')
-function rowSize(text,width,count){
- const h=416/count-3
- const w=(9.1*width-14)*.86
- for(let size=14.7;size>=8;size-=.3){
-  measure.font=size+'px Inter, sans-serif'
-  let line='',lines=1
-  for(const word of text.split(/\s+/)){
-   const next=line?line+' '+word:word
-   if(measure.measureText(next).width<=w){line=next;continue}
-   if(line)lines++
-   line=''
-   for(const ch of word){
-    if(measure.measureText(line+ch).width>w){lines++;line=''}
-    line+=ch
-   }
-  }
-  if(lines*size*1.16<=h)return size/10
- }
- return .8
-}
-function sheet(p){
+const withNotes=p=>p.notes??(p.shape===2)
+const starPath='M12 2 15 8.6 22.3 9.4 17 14.5 18.4 21.7 12 18.1 5.6 21.7 7 14.5 1.7 9.4 9 8.6Z'
+function layout(p){
  const {title,dates}=period(p)
  const weekdays={ru:'вс пн вт ср чт пт сб',en:'Su Mo Tu We Th Fr Sa',nl:'zo ma di wo do vr za'}[language].split(' ')
  const weekend=d=>[0,6].includes(d.getDay())
- const rowCount=Math.max(6,p.rows.length)
- const cells=dates.map(()=>'<td>'+(p.shape===1?'<b></b>':p.shape===2?'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.6 22.3 9.4 17 14.5 18.4 21.7 12 18.1 5.6 21.7 7 14.5 1.7 9.4 9 8.6Z"/></svg>':'')+'</td>').join('')
- const width=Math.max(dates.length<=7?29:dates.length<=14?25:19, p.rows.some(s=>s.length>26)?28:0)
- return `<article style="--accent:${colors[p.color]};--cols:${dates.length};--rows:${rowCount};--label:${width}%">
+ return {title:title+p.folio,dates,weekdays,weekend,rowCount:p.printedRows.length,width:p.width}
+}
+function sheets(p){return paginate(p).map(sheet).join('')}
+function sheet(p){
+ const {title,dates,weekdays,weekend,rowCount,width}=layout(p)
+ const mark=p.shape===1?'<circle cx="12" cy="12" r="9.5"/>':`<path d="${starPath}"/>`
+ const cells=dates.map(()=>p.shape?`<td><svg aria-hidden="true" viewBox="0 0 24 24">${mark}</svg></td>`:'<td></td>').join('')
+ return `<article style="font-family:${fontOf(p)},sans-serif;--accent:${colors[p.color]};--cols:${dates.length};--rows:${rowCount};--label:${width}%">
  <section><div><h1>${esc(p.name)}</h1>${title}</div>${art(p)}</section>
  <table><colgroup><col style="width:var(--label)">${dates.map(d=>'<col class="'+(weekend(d)?'weekend ':'')+(d.getDay()===1?'monday':'')+'">').join('')}</colgroup>
  <thead><tr><th>${t('Привычки')}</th>${dates.map(d=>`<th class="${weekend(d)?'off':''}"><small>${weekdays[d.getDay()]}</small>${d.getDate()}</th>`).join('')}</tr></thead>
- <tbody class="s${p.shape}">${Array.from({length:rowCount},(_,i)=>`<tr><th style="font-size:${rowSize(p.rows[i]||'',width,rowCount)}cqw">${esc(p.rows[i]||'')}</th>${cells}</tr>`).join('')}</tbody></table></article>`
+ <tbody class="s${p.shape}${p.shape&&withNotes(p)?' notes':''}">${p.printedRows.map(row=>`<tr style="height:${row.height/10}cqw;--rows:${416.6/row.height}"><th style="font-size:${row.size/10}cqw">${row.lines.map(esc).join('<br>')}</th>${cells}</tr>`).join('')}</tbody></table></article>`
 }
 function render(){
- const p=active()
+ const p=active(),pages=paginate(p)
  document.documentElement.style.setProperty('--ink',colors[p.color])
  $('#app').innerHTML=`<header><strong>${icon('flower',28)} habits</strong>
  ${btn('settings',icon('settings-2',20),'plain',t('Настройки'))}
- ${btn('all',icon('users')+'<span>'+t('Печать всех')+' · '+family.length+'</span>','',t('Печать всех')+' · '+family.length)}
+ ${btn('pdf','<span>'+t('Скачать PDF')+'</span><b>PDF</b>','download',t('Скачать PDF'))}
+ ${btn('all',icon('users')+'<span>'+t('Семья')+' · '+family.length+'</span>','',t('Семья')+' · '+family.length)}
  ${btn('one',icon('printer')+'<span>'+t('Печать')+'<em> · '+esc(p.name)+'</em></span>','primary',t('Печать')+' · '+p.name)}</header>
  <aside><div class="block"><h2>${t('Для кого')} ${btn('edit',icon('pen-line',15),'plain',t('Изменить профиль'))}</h2>
  <div class="people">${family.map((v,i)=>opt('person:'+i,'<span>'+(art(v)||esc(v.name[0]))+'</span><em>'+esc(v.name)+'</em>',p.id===v.id)).join('')}
@@ -82,11 +67,13 @@ function render(){
  <div class="date">${btn('prev',icon('chevron-left'),'plain',t('Назад'))}${btn('date',esc(shortDate(p)),'plain',t('Выбрать дату'))}${btn('next',icon('chevron-right'),'plain',t('Вперёд'))}</div>
  <div class="rangeLinks">${btn('range',icon('calendar',15)+t('От и до'),'plain')}${p.days?btn('fromNow',t('С сегодняшнего дня'),'plain'):''}</div></div>
  <div class="block"><h2>${t('Макет')}</h2><div class="layouts">${shapes.map(t).map((s,i)=>opt('shape:'+i,icon(icons[i],20)+s,p.shape===i)).join('')}</div>
+ ${p.shape?`<label class="notesToggle"><input type="checkbox" data-notes ${withNotes(p)?'checked':''}>${t('Оставить место для заметок')}</label>`:''}
+ <h2>${t('Шрифт листа')}</h2><div class="fontPicker">${fonts.map(font=>opt('font:'+font,`<span style="font-family:${font}">${font}</span>`,font===fontOf(p))).join('')}</div>
  <h2>${t('Цвет')}</h2><div class="colors">${colors.map((c,i)=>btn('color:'+i,i===p.color?icon('check'):'','swatch',[t('Зелёный'),t('Синий'),t('Сиреневый'),t('Терракота'),t('Охра'),t('Графит')][i],'style="--c:'+c+'" aria-pressed="'+(i===p.color)+'"')).join('')}</div></div>
  ${[['rows','list',t('Привычки'),p.rows.length],['art','image',t('Рисунок'),t(artNames[p.art])]].map(([a,i,t,s])=>btn(a,icon(i)+t+'<small>'+s+'</small>'+icon('chevron-right'),'disclose')).join('')}
  </aside>
- <div class="stage"><div class="toolbar">${t('Предпросмотр')} <span>${icon('file',16)} A4 · ${t('Альбомная')}</span>${btn('zoom',icon('maximize'),'plain',t('Развернуть лист'))}</div>
- <div class="paper">${sheet(p)}</div></div>`
+ <div class="stage"><div class="toolbar">${pages.length>1?t('Страниц')+' · '+pages.length:t('Предпросмотр')} <span>${icon('file',16)} A4 · ${t('Альбомная')}</span>${btn('zoom',icon('maximize'),'plain',t('Развернуть лист'))}</div>
+ <div class="paper">${pages.map(sheet).join('')}</div></div>`
 }
 function save(){
  render()
@@ -105,10 +92,10 @@ function save(){
   }
  })
 }
-function modal(title,body,action,accept=t('Сохранить')){
+function modal(title,body,action,accept=t('Сохранить'),extra=''){
  dialog.innerHTML=`<form><h2>${title}${btn('close',icon('x'),'plain',t('Закрыть'))}</h2>${body}
- <footer>${btn('close',t('Отмена'))}<button class="primary">${accept}</button></footer></form>`
- dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(action(new FormData(e.target))!==false)dialog.close()}
+ <footer>${btn('close',t('Отмена'))}${extra}<button class="primary">${accept}</button></footer></form>`
+ dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(action(new FormData(e.target),e.submitter?.value)!==false)dialog.close()}
  dialog.showModal()
  const selected=dialog.querySelector('.artpicker input:checked')
  if(selected)selected.parentElement.scrollIntoView({block:'nearest'})
@@ -171,15 +158,30 @@ function person(a){
 }
 function editRows(){
  const p=active(),rows=p.rows.slice()
- modal(t('Привычки')+' · '+esc(p.name),(demo?'<p>'+t('Это пример. При сохранении останется только профиль «')+esc(p.name)+'».</p>':'')+'<div id="rows"></div>'+btn('more',icon('plus')+t('Добавить строку'),'more')+'<p>'+t('Пустые строки можно заполнить от руки. На листе от 6 до 12 строк.')+'</p>',()=>{
+ modal(t('Привычки')+' · '+esc(p.name),(demo?'<p>'+t('Это пример. При сохранении останется только профиль «')+esc(p.name)+'».</p>':'')+'<p id="pageCount" aria-live="polite"></p><div id="rows"></div>'+btn('more',icon('plus')+t('Добавить строку'),'more')+'<p>'+t('До 24 привычек. На листе до 12 строк. Длинные названия переносятся и могут занять больше места.')+'</p>',()=>{
   p.rows=rows.map(s=>s.trim())
   if(demo){family=[p];demo=false}
   save()
  })
+ function updateCount(){
+  const pages=paginate({...p,rows})
+  $('#pageCount').textContent=t('Страниц')+' · '+pages.length+'   /   '+t('Привычки')+' · '+rows.length+'/24'
+  dialog.querySelectorAll('#rows div').forEach(el=>el.removeAttribute('data-break'))
+  let index=0
+  pages.forEach((page,i)=>{
+   if(i)$('#rows').children[index].dataset.break=t('Страница')+' '+(i+1)
+   index+=page.printedRows.filter(r=>!r.padding).length
+  })
+ }
  function list(){
-  $('#rows').innerHTML=rows.map((v,i)=>`<div><input aria-label="${t('Привычка')} ${i+1}" placeholder="${t('Привычка')} ${i+1}" maxlength="48" value="${esc(v)}">${[['up','arrow-up',t('Выше')],['down','arrow-down',t('Ниже')],['del','trash-2',t('Удалить')]].map(([a,ic,t],j)=>btn(a+':'+i,icon(ic,16),'plain',t,[!i,i===rows.length-1,rows.length===1][j]?'disabled':'')).join('')}</div>`).join('')
-  dialog.querySelector('.more').disabled=rows.length===12
-  dialog.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>rows[i]=el.value)
+  $('#rows').innerHTML=rows.map((v,i)=>`<div><textarea rows="1" aria-label="${t('Привычка')} ${i+1}" placeholder="${t('Привычка')} ${i+1}" maxlength="96">${esc(v)}</textarea>${[['up','arrow-up',t('Выше')],['down','arrow-down',t('Ниже')],['del','trash-2',t('Удалить')]].map(([a,ic,t],j)=>btn(a+':'+i,icon(ic,16),'plain',t,[!i,i===rows.length-1,rows.length===1][j]?'disabled':'')).join('')}</div>`).join('')
+  dialog.querySelector('.more').disabled=rows.length===24
+  dialog.querySelectorAll('textarea').forEach((el,i)=>{
+   const fit=()=>{el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'}
+   el.oninput=()=>{rows[i]=el.value;fit();updateCount()}
+   fit()
+  })
+  updateCount()
  }
  list()
  dialog.querySelector('form').onclick=e=>{
@@ -190,17 +192,17 @@ function editRows(){
   else if(a==='up'||a==='down'){const j=i+(a==='up'?-1:1);[rows[i],rows[j]]=[rows[j],rows[i]]}
   else return
   list()
-  if(a==='more')$('#rows div:last-child input').focus()
+  if(a==='more')$('#rows div:last-child textarea').focus()
  }
 }
 async function printPages(list){
- $('#print').innerHTML=list.map(sheet).join('')
+ $('#print').innerHTML=list.map(sheets).join('')
  await Promise.all([...$('#print').querySelectorAll('img')].map(img=>img.decode().catch(()=>{})))
  await document.fonts.ready
  window.print()
 }
 window.onafterprint=()=>$('#print').replaceChildren()
-window.addEventListener('beforeprint',()=>{if(family&&!$('#print').children.length)$('#print').innerHTML=sheet(active())})
+window.addEventListener('beforeprint',()=>{if(family&&!$('#print').children.length)$('#print').innerHTML=sheets(active())})
 function settings(){
  const field=(title,key,value,options)=>`<label class="preference">${t(title)}
  <select name="${key}">${Object.entries(options).map(([id,label])=>`<option value="${id}" ${value===id?'selected':''}>${label}</option>`).join('')}</select></label>`
@@ -219,6 +221,27 @@ function settings(){
   render()
  })
 }
+function familyDialog(p){
+ const selected=data=>data.getAll('person').map(i=>data.has('sync')?{...family[i],days:p.days,start:p.start}:family[i])
+ modal(t('Печать для семьи'),family.map((v,i)=>`<label class="batch"><input type="checkbox" name="person" value="${i}" checked>${esc(v.name)}<small>${period(v).title}</small></label>`).join('')+'<label class="batch"><input type="checkbox" name="sync">'+t('Всем на период выбранного листа')+'</label><p id="batchCount" aria-live="polite"></p>',(data,format)=>{
+  const pages=selected(data)
+  if(!pages.length){alert(t('Выберите хотя бы один лист'));return false}
+  if(format==='pdf')downloadPDF(pages)
+  else setTimeout(()=>printPages(pages),50)
+ },t('Печать'),'<button value="pdf">'+t('Скачать PDF')+'</button>')
+ const form=dialog.querySelector('form')
+ form.onchange=()=>{
+  const count=selected(new FormData(form)).reduce((n,v)=>n+paginate(v).length,0)
+  $('#batchCount').textContent=t('Страниц')+' · '+count
+ }
+ form.onchange()
+}
+document.onchange=e=>{
+ if(e.target.matches('[data-notes]')){
+  active().notes=e.target.checked
+  save()
+ }
+}
 document.onclick=e=>{
  const [a,k]=e.target.closest('button')?.dataset.action?.split(':')||[]
  const p=active(),{d}=period(p)
@@ -227,12 +250,9 @@ document.onclick=e=>{
  if(a==='close')return dialog.close()
  if(a==='zoom')return $('#app').classList.toggle('zoom')
  if(a==='person'){current=family[k].id;localStorage.setItem('person',current);return render()}
+ if(a==='pdf')return downloadPDF([p])
  if(a==='one')return printPages([p])
- if(a==='all')return modal(t('Печать для семьи'),family.map((v,i)=>`<label class="batch"><input type="checkbox" name="person" value="${i}" checked>${esc(v.name)}<small>${period(v).title}</small></label>`).join('')+'<label class="batch"><input type="checkbox" name="sync">'+t('Всем на период выбранного листа')+'</label>',data=>{
-  const pages=data.getAll('person').map(i=>data.has('sync')?{...family[i],days:p.days,start:p.start}:family[i])
-  if(!pages.length){alert(t('Выберите хотя бы один лист'));return false}
-  setTimeout(()=>printPages(pages),50)
- },t('Печать'))
+ if(a==='all')return familyDialog(p)
  if(['first','new','edit'].includes(a))return person(a)
  if(a==='remove'&&family.length>1){
   if(confirm(t('Удалить профиль и привычки участника «')+p.name+'»?')){family=family.filter(v=>v!==p);current=family[0].id;dialog.close();save()}
@@ -249,6 +269,7 @@ document.onclick=e=>{
   p.days=Number(k)
   if(p.days===30)p.start=iso(new Date())
   if(!p.days)p.start=iso(new Date(d.getFullYear(),d.getMonth(),1))}
+ else if(a==='font')p.font=k
  else if(a==='color'||a==='shape')p[a]=Number(k)
  else return
  save()
@@ -258,6 +279,7 @@ function demoProfiles(){
  return [profile(t('Аня'),0,[t('Зарядка'),t('Читать 20 минут'),t('Фортепиано'),t('Прогулка'),t('Английский'),t('Убрать комнату')]),{...profile(t('Лев'),1,[t('Сделать зарядку'),t('Читать 15 минут'),t('Погулять'),t('Играть на гитаре'),t('Убрать игрушки'),t('Собрать рюкзак')]),days:14,shape:1},profile(t('Мама'),2),profile(t('Папа'),3)]
 }
 async function init(){
+ await fontsReady
  const data=await (await fetch('/api/family')).json()
  rev=data.rev;family=data.profiles;current=localStorage.getItem('person')
  if(!family.length){

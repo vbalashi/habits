@@ -29,4 +29,56 @@ with sync_playwright() as pw:
                 text = sheet.extract_text()
                 assert f'Sheet{i}' in text and 'Row11' in text
                 assert abs(float(sheet.mediabox.width)-842)<2
+    # The download must bypass the print dialog and honor the batch selection.
+    page.evaluate("()=>{family[0].shape=1;family[0].notes=false;render()}")
+    mark = page.locator('.paper td svg').first
+    centered = mark.bounding_box()['y']
+    page.check('[data-notes]')
+    assert mark.bounding_box()['y'] < centered
+    for action, expected in [('pdf',1),('all',5),('subset',4)]:
+        if action!='pdf':
+            page.click('[data-action=all]')
+            if action=='subset':
+                page.uncheck('[name=person][value="0"]')
+                page.check('[name=sync]')
+        with page.expect_download(timeout=30000) as event:
+            page.click('[data-action=pdf]' if action=='pdf' else 'button[value=pdf]')
+        download = event.value
+        assert download.suggested_filename.endswith('.pdf')
+        pages = PdfReader(download.path(), strict=True).pages
+        assert len(pages)==expected
+        for sheet in pages:
+            assert abs(float(sheet.mediabox.width)-841.89)<.01
+            assert abs(float(sheet.mediabox.height)-595.276)<.01
+            image=sheet['/Resources']['/XObject']['/Sheet']
+            assert (image['/Width'],image['/Height'])==(3508,2480)
+    # Long rows and mixed fonts must use the same page breaks in every output.
+    page.evaluate("""() => {
+        Object.assign(active(), {rows:Array.from({length:13},(_,i)=>'Habit '+i)})
+        render()
+    }""")
+    assert page.locator('.paper article').count()==2
+    page.click('[data-action=rows]')
+    assert page.locator('#rows [data-break]').count()==1
+    page.locator('#rows textarea').first.fill('Read\nfor 20 minutes')
+    assert page.evaluate("()=>wrapLabel('Read\\nfor 20 minutes','Lora',12,230).length")==2
+    page.click('dialog footer [data-action=close]')
+    page.evaluate("""() => {
+        active().rows=Array.from({length:12},(_,i)=>i+' '+('Прочитать вместе главу из книги и обсудить её за завтраком с семьёй перед школой'))
+        render()
+    }""")
+    for font in ['Inter','Nunito','Manrope','Lora']:
+        page.click(f'[data-action="font:{font}"]')
+        expected=page.locator('.paper article').count()
+        assert expected>=2
+        assert page.evaluate("""()=>paginate(active()).every(p=>
+            p.printedRows.every(r=>r.size>=12&&r.lines.length*r.size*1.2<r.height))""")
+        assert page.evaluate("""()=>[...document.querySelectorAll('.paper tbody th')].every(e=>
+            e.scrollWidth<=e.clientWidth+1)""")
+    with page.expect_download() as event:
+        page.click('[data-action=pdf]')
+    assert len(PdfReader(event.value.path(),strict=True).pages)==expected
+    if browser.browser_type.name=='chromium':
+        printed=PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True))).pages
+        assert len(printed)==expected
     browser.close()
