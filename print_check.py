@@ -77,6 +77,18 @@ with sync_playwright() as pw:
         page.wait_for_selector('html[data-theme='+mode+']')
         white='rgb(255, 255, 255)'
         assert (page.locator('.paper article').evaluate('e=>getComputedStyle(e).backgroundColor')==white)==(mode=='light')
+        appearance="""e=>[e,e.querySelector('span'),e.querySelector('em')].map(node=>{
+            const style=getComputedStyle(node)
+            return [style.backgroundColor,style.borderColor,style.color]
+        })"""
+        page.mouse.move(0,0)
+        for profile in page.locator('.people button').all():
+            before=profile.evaluate(appearance)
+            profile.locator('span').hover()
+            assert profile.evaluate(appearance)==before
+            profile.locator('em').hover()
+            assert profile.evaluate(appearance)==before
+        assert page.locator('.people .selected').count()==1
         for action in ['showWeeks','notes','range','fromNow']:
             control=page.locator('[data-action='+action+']')
             control.hover()
