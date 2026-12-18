@@ -19,7 +19,9 @@ def valid(profiles):
     for p in profiles:
         if not isinstance(p,dict) or type(p.get("notes",False)) is not bool:
             return False
-        if p.get("font","Inter") not in ("Inter","Lora","Nunito","Manrope"):
+        if p.get("font","Inter") not in ("Inter","Lora","Nunito","Manrope",
+                "Prata","Brygada 1918","Playfair Display","Neucha","Yeseva One",
+                "Poiret One","Great Vibes","Marck Script","Unbounded","Viaoda Libre"):
             return False
         if set(p) - {"notes","font"} != {"id","name","art","color","days","start","shape","rows"}:
             return False

@@ -53,8 +53,8 @@ async function paintSheet(ctx,p){
   ctx.lineTo(x2,y2)
   ctx.stroke()
  }
- function text(value,x,y,size,color,weight=400,align='left',max=900){
-  ctx.font=weight+' '+size+'px '+fontOf(p)+', sans-serif'
+ function text(value,x,y,size,color,weight=400,align='left',max=900,font=fontOf(p)){
+  ctx.font=weight+' '+size+'px "'+font+'", sans-serif'
   ctx.textAlign=align
   ctx.textBaseline='middle'
   ctx.fillStyle=color
@@ -77,7 +77,7 @@ async function paintSheet(ctx,p){
   ctx.drawImage(img,right-(w+iw)/2,(top-ih)/2,iw,ih)
   ctx.restore()
  }
- text(p.name,left,top/2-14,33.8,accent,600,'left',available)
+ text(p.name,left,top/2-16,titleSize(p),accent,titleWeight(p),'left',available,titleFont(p))
  text(title,left,top/2+21,18,ink,400,'left',available)
  text(t('Привычки'),left,(top+body)/2,14,muted,500)
  const star=new Path2D(starPath)

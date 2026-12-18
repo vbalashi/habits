@@ -52,3 +52,13 @@ Choose a font per profile. Inter is the default. [Lora](public/Lora-LICENSE.txt)
 Each profile supports 24 habits with up to 96 characters each. Use Enter for a line break. The editor wraps text automatically and shows page breaks as you type. A page fits up to 12 short rows. Longer labels get extra height when they would otherwise shrink below about 10 pt. The same layout drives preview, printing and download.
 
 **Download PDF** creates landscape A4 pages in your browser, with one 300 dpi image per page. For a combined file, open **Family**, select people and optionally use the same period for everyone. On iPad, open the downloaded PDF and choose Share → Print.
+
+## Type and preview
+
+Open **Sheet font** to see your profile name in every style. Prata, Brygada 1918, Playfair Display and Neucha work across the sheet. Decorative headings use a separate face for the dates and rows. Yeseva One, Great Vibes and Viaoda Libre pair with Lora, Poiret One with Manrope, Marck Script with Nunito and Unbounded with Inter.
+
+The settings and multi-page preview scroll independently. The plus button next to the profile pencil adds a person.
+
+Additional typefaces from [Google Fonts](https://github.com/google/fonts) are bundled locally as WOFF2 under the SIL Open Font License. Individual notices follow.
+
+[Prata](public/prata-LICENSE.txt), [Brygada 1918](public/brygada1918-LICENSE.txt), [Playfair Display](public/playfairdisplay-LICENSE.txt), [Neucha](public/neucha-LICENSE.txt), [Yeseva One](public/yesevaone-LICENSE.txt), [Poiret One](public/poiretone-LICENSE.txt), [Great Vibes](public/greatvibes-LICENSE.txt), [Marck Script](public/marckscript-LICENSE.txt), [Unbounded](public/unbounded-LICENSE.txt), [Viaoda Libre](public/viaodalibre-LICENSE.txt).

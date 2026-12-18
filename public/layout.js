@@ -1,8 +1,21 @@
 // Measure in a 1000-unit A4 landscape layout. 12 units print at 10.1 pt.
-const fonts=['Inter','Lora','Nunito','Manrope']
-const fontOf=p=>fonts.includes(p.font)?p.font:'Inter'
+const fonts=['Inter','Lora','Nunito','Manrope',
+ 'Prata','Brygada 1918','Playfair Display','Neucha','Yeseva One','Poiret One','Great Vibes','Marck Script','Unbounded','Viaoda Libre']
+// Decorative faces are reserved for the name. Use the paired text face
+// for dates, habits and line measurement across all three outputs.
+const pairs={'Yeseva One':'Lora','Poiret One':'Manrope','Great Vibes':'Lora',
+ 'Marck Script':'Nunito',Unbounded:'Inter','Viaoda Libre':'Lora'}
+const titleFont=p=>fonts.includes(p.font)?p.font:'Inter'
+const fontOf=p=>pairs[titleFont(p)]||titleFont(p)
+const titleWeight=p=>['Inter','Lora','Manrope','Nunito','Playfair Display','Brygada 1918'].includes(titleFont(p))?600:400
+function titleSize(p){
+ const size=['Great Vibes','Marck Script','Poiret One','Viaoda Libre'].includes(p.font)?42:33.8
+ measure.font=titleWeight(p)+' '+size+'px "'+titleFont(p)+'"'
+ const available=wide(p.art)?520:p.art===4?880:650
+ return Math.min(size,size*available/measure.measureText(p.name).width)
+}
 const fontsReady=Promise.allSettled(fonts.flatMap(font=>[400,600].map(weight=>
- document.fonts.load(weight+' 16px '+font,'AЯ'))))
+ document.fonts.load(weight+' 16px "'+font+'"','AЯ'))))
 const measure=document.createElement('canvas').getContext('2d')
 function wrapLabel(label,font,size,available){
  // Bound explicit line breaks so a single pasted label fits on a sheet.
@@ -11,7 +24,7 @@ function wrapLabel(label,font,size,available){
   const blocks=[...parts.slice(0,7),parts.slice(7).join(' ')].filter(Boolean)
   return blocks.flatMap(block=>wrapLabel(block,font,size,available))
  }
- measure.font=size+'px '+font+', sans-serif'
+ measure.font=size+'px "'+font+'", sans-serif'
  const lines=[]
  let current=''
  for(const word of label.trim().split(/\s+/)){

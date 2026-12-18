@@ -64,11 +64,19 @@ with sync_playwright() as pw:
     assert page.evaluate("()=>wrapLabel('Read\\nfor 20 minutes','Lora',12,230).length")==2
     page.click('dialog footer [data-action=close]')
     page.evaluate("""() => {
-        active().rows=Array.from({length:12},(_,i)=>i+' '+('Прочитать вместе главу из книги и обсудить её за завтраком с семьёй перед школой'))
+        active().rows=Array.from({length:13},(_,i)=>i+' '+('Прочитать вместе главу из книги и обсудить её за завтраком с семьёй перед школой'))
         render()
     }""")
-    for font in ['Inter','Nunito','Manrope','Lora']:
+    page.set_viewport_size({'width':1024,'height':768})
+    page.evaluate("document.querySelector('aside').scrollTop=9999")
+    assert page.locator('h2 [data-action=new]').count()==1
+    page.evaluate("document.querySelector('.previewScroll').scrollTop=260")
+    for font in page.evaluate('fonts'):
+        page.click('[data-action=fonts]')
         page.click(f'[data-action="font:{font}"]')
+        assert page.evaluate('''() => window.scrollY===0 &&
+            document.querySelector('aside').scrollTop>0 &&
+            document.querySelector('.previewScroll').scrollTop>0''')
         expected=page.locator('.paper article').count()
         assert expected>=2
         assert page.evaluate("""()=>paginate(active()).every(p=>
