@@ -43,8 +43,19 @@ with sync_playwright() as pw:
         current=family[0].id
         render()
     }""")
+    # Both parts of a week badge follow the profile, including in dark mode.
+    for mode in ('light','dark'):
+        page.emulate_media(color_scheme=mode)
+        page.wait_for_selector('html[data-theme='+mode+']')
+        badges=[]
+        for color in range(6):
+            page.click(f'[data-action="color:{color}"]')
+            badges.append(page.locator('.paper .week').first.evaluate(
+                'e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]'))
+        assert all(len(set(channel))==6 for channel in zip(*badges)), badges
+    page.click('[data-action="color:0"]')
     # Five profiles must stay on the same row even as a switch expands.
-    page.evaluate("()=>{active().days=14;active().shape=0;render()}")
+    page.evaluate("()=>{active().days=14;active().shape=0;document.querySelector('aside').scrollTop=0;render()}")
     for width in [320,768,1024]:
         page.set_viewport_size({'width':width,'height':768})
         assert page.evaluate("new Set([...document.querySelectorAll('.people button')].map(b=>b.offsetTop)).size===1")

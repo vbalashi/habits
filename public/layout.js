@@ -82,6 +82,12 @@ function paginate(p){
  })
 }
 
+// Use opaque tints so the table border never shows through a badge.
+function weekPalette(p){
+ const channels=colors[p.color].slice(1).match(/../g).map(hex=>parseInt(hex,16))
+ const mix=(weight,base)=>'rgb('+channels.map(c=>Math.round(c*weight+base*(1-weight))).join(',')+')'
+ return {background:mix(.16,255),text:mix(.80,0)}
+}
 // ISO weeks start on Monday and belong to the year of their Thursday.
 function weekNumber(date){
  const thursday=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()))

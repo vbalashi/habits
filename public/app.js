@@ -45,10 +45,11 @@ function layout(p){
 function sheets(p){return paginate(p).map(sheet).join('')}
 function sheet(p){
  const {title,dates,weekdays,weekend,rowCount,width,months,weeks}=layout(p)
+ const badge=weekPalette(p)
  const weekLabel=value=>value?`<span class="week" title="${t('Неделя')} ${value}">${value}</span>`:''
  const mark=p.shape===1?'<circle cx="12" cy="12" r="9.5"/>':`<path d="${starPath}"/>`
  const cells=dates.map(()=>p.shape?`<td><svg aria-hidden="true" viewBox="0 0 24 24">${mark}</svg></td>`:'<td></td>').join('')
- return `<article style="font-family:'${fontOf(p)}',sans-serif;--accent:${colors[p.color]};--cols:${dates.length};--rows:${rowCount};--label:${width}%">
+ return `<article style="font-family:'${fontOf(p)}',sans-serif;--accent:${colors[p.color]};--week-bg:${badge.background};--week-text:${badge.text};--cols:${dates.length};--rows:${rowCount};--label:${width}%">
  <section><div><h1 style="font-family:'${titleFont(p)}';font-size:${titleSize(p)/10}cqw;font-weight:${titleWeight(p)}">${esc(p.name)}</h1>${title}</div>${art(p)}</section>
  <div class="months">${months.map(m=>`<span style="grid-column:span ${m.count}">${m.label}</span>`).join('')}</div>
  <table><colgroup><col style="width:var(--label)">${dates.map(d=>'<col class="'+(weekend(d)?'weekend ':'')+(d.getDay()===1||d.getDate()===1?'monday':'')+'">').join('')}</colgroup>

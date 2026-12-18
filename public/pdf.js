@@ -120,13 +120,14 @@ async function paintSheet(ctx,p){
   lines.forEach((s,i)=>text(s,left,y+height/2+(i-(lines.length-1)/2)*size*1.2,size,ink,400,'left',start-left-9,habitFont(p)))
  }
  for(const y of [top,body,bottom])line(left,y,right,y,accent,y===body?1.2:1.4)
+ const badge=weekPalette(p)
  for(const week of weeks){
   const x=start+week.start*dx-4.5
-  ctx.fillStyle='#dfeae6'
+  ctx.fillStyle=badge.background
   ctx.beginPath()
   ctx.roundRect(x,top-3,16,10.8,5.4)
   ctx.fill()
-  text(String(week.number),x+8,top+2.4,8.5,'#47665e',600,'center',15,'Inter')
+  text(String(week.number),x+8,top+2.4,8.5,badge.text,600,'center',15,'Inter')
  }
 }
 

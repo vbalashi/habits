@@ -166,7 +166,7 @@ section img:not(.original){clip-path:inset(1.5%)}
   --tint:color-mix(in srgb,var(--accent) 8%,#252d2d)
  }
  [data-theme=dark] .paper tbody tr+tr{border-color:#485655}
- [data-theme=dark] .paper .week{background:#40504e;color:#d4dfdc}
+ [data-theme=dark] .paper .week{background:color-mix(in srgb,var(--ink) 46%,#343434);color:color-mix(in srgb,var(--ink) 20%,white)}
  [data-theme=dark] .paper table:has(.s0) col:not(:first-child){border-color:#414f4e}
  [data-theme=dark] .paper table col:is(.monday,:nth-child(2)),
  [data-theme=dark] .paper .months span+span{border-color:#647571}
@@ -293,7 +293,7 @@ dialog:has(.fontPicker){width:min(94vw,800px)}
 .months span+span{border-left:.1cqw solid #98ada6}
 thead th{line-height:1.15}
 thead th{position:relative}
-.week{position:absolute;left:-.45cqw;top:-.3cqw;width:1.6cqw;border-radius:.55cqw;font:600 .85cqw/1.08cqw Inter,sans-serif;font-variant-numeric:tabular-nums;background:#dfeae6;color:#47665e}
+.week{position:absolute;left:-.45cqw;top:-.3cqw;width:1.6cqw;border-radius:.55cqw;font:600 .85cqw/1.08cqw Inter,sans-serif;font-variant-numeric:tabular-nums;background:var(--week-bg);color:var(--week-text)}
 
 @media screen and (max-width:355px){
  header strong{font-size:0;gap:0}
