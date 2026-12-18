@@ -95,7 +95,7 @@ function calendarBands(dates,width,showWeeks){
  dates.forEach((date,i)=>{
   if(!i||date.getDate()===1)months.push({date,start:i,count:0})
   months.at(-1).count++
-  if(showWeeks&&(!i||date.getDay()===1))weeks.push({start:i,number:weekNumber(date)})
+  if(showWeeks&&date.getDay()===1)weeks.push({start:i,number:weekNumber(date)})
  })
  for(const group of months){
   const space=dx*group.count

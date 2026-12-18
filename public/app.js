@@ -45,17 +45,29 @@ function layout(p){
 function sheets(p){return paginate(p).map(sheet).join('')}
 function sheet(p){
  const {title,dates,weekdays,weekend,rowCount,width,months,weeks}=layout(p)
- const weekLabel=value=>weeks.length?`<small class="week">${value}</small>`:''
+ const weekLabel=value=>value?`<span class="week" title="${t('Неделя')} ${value}">${value}</span>`:''
  const mark=p.shape===1?'<circle cx="12" cy="12" r="9.5"/>':`<path d="${starPath}"/>`
  const cells=dates.map(()=>p.shape?`<td><svg aria-hidden="true" viewBox="0 0 24 24">${mark}</svg></td>`:'<td></td>').join('')
  return `<article style="font-family:'${fontOf(p)}',sans-serif;--accent:${colors[p.color]};--cols:${dates.length};--rows:${rowCount};--label:${width}%">
  <section><div><h1 style="font-family:'${titleFont(p)}';font-size:${titleSize(p)/10}cqw;font-weight:${titleWeight(p)}">${esc(p.name)}</h1>${title}</div>${art(p)}</section>
  <div class="months">${months.map(m=>`<span style="grid-column:span ${m.count}">${m.label}</span>`).join('')}</div>
  <table><colgroup><col style="width:var(--label)">${dates.map(d=>'<col class="'+(weekend(d)?'weekend ':'')+(d.getDay()===1||d.getDate()===1?'monday':'')+'">').join('')}</colgroup>
- <thead><tr><th>${weekLabel(t('нед.'))}${t('Привычки')}</th>${dates.map((d,i)=>`<th class="${weekend(d)?'off':''}">${weekLabel(weeks.find(w=>w.start===i)?.number||'')}<small>${weekdays[d.getDay()]}</small>${d.getDate()}</th>`).join('')}</tr></thead>
+ <thead><tr><th>${t('Привычки')}</th>${dates.map((d,i)=>`<th class="${weekend(d)?'off':''}">${weekLabel(weeks.find(w=>w.start===i)?.number||'')}<small>${weekdays[d.getDay()]}</small>${d.getDate()}</th>`).join('')}</tr></thead>
  <tbody style="font-family:'${habitFont(p)}',sans-serif" class="s${p.shape}${p.shape&&withNotes(p)?' notes':''}">${p.printedRows.map(row=>`<tr style="height:${row.height/10}cqw;--rows:${416.6/row.height}"><th style="font-size:${row.size/10}cqw">${row.lines.map(esc).join('<br>')}</th>${cells}</tr>`).join('')}</tbody></table></article>`
 }
+function scrollHints(){
+ return ['up','down'].map(dir=>`<div class="edge ${dir}">${btn('scroll:'+dir,icon('chevron-down',18),'plain',t(dir==='up'?'Прокрутить вверх':'Прокрутить вниз'))}</div>`).join('')
+}
+function updateHints(){
+ for(const area of document.querySelectorAll('aside,.previewScroll')){
+  const frame=area.parentElement
+  frame.classList.toggle('above',area.scrollTop>1)
+  frame.classList.toggle('below',area.scrollHeight-area.clientHeight-area.scrollTop>1)
+ }
+}
+const hintObserver=new ResizeObserver(updateHints)
 function render(){
+ hintObserver.disconnect()
  const today=new Date()
  document.documentElement.dataset.day=iso(today)
  const settingsTop=$('aside')?.scrollTop||0
@@ -72,30 +84,53 @@ function render(){
  ${btn('pdf','<span>'+t('Скачать PDF')+'</span><b>PDF</b>','download',t('Скачать PDF'))}
  ${btn('all',icon('users')+'<span>'+t('PDF для семьи')+'</span>','',t('PDF для семьи'))}
  ${btn('one',icon('printer')+'<span>'+t('Печать')+'<em> · '+esc(p.name)+'</em></span>','primary',t('Печать')+' · '+p.name)}</header>
- <aside><div class="block"><h2>${t('Для кого')} <span class="personActions">${btn('edit',icon('pen-line',15),'plain',t('Изменить профиль'))}${btn('new',icon('plus',18),'plain add',t('Добавить человека'))}</span></h2>
+ <div class="sidebar"><aside><div class="controls"><div class="block"><h2>${t('Для кого')} <span class="personActions">${btn('edit',icon('pen-line',15),'plain',t('Изменить профиль'))}${btn('new',icon('plus',18),'plain add',t('Добавить человека'))}</span></h2>
  <div class="people">${family.map((v,i)=>opt('person:'+i,'<span>'+(art(v)||esc(v.name[0]))+'</span><em>'+esc(v.name)+'</em>',p.id===v.id)).join('')}
  </div>
  ${demo?btn('first',t('Примеры · Создать свою семью'),'demo'):''}</div>
- <div class="block"><h2>${t('Период')}<small class="today">${t('Сегодня')} · ${today.toLocaleDateString(language,{day:'numeric',month:'long'})}${withWeeks(p)?' · '+t('нед.')+' '+weekNumber(today):''}</small></h2><div class="segments">${[7,14,30,0].map((n,i)=>opt('days:'+n,[t('Неделя'),t('2 недели'),t('30 дней'),t('Месяц')][i],p.days===n)).join('')}</div>
+ <div class="block"><h2>${t('Период')}<small class="today">${t('Сегодня')} · ${today.toLocaleDateString(language,{day:'numeric',month:'long'})}<span ${withWeeks(p)?'':'hidden'}> · ${t('нед.')} ${weekNumber(today)}</span></small></h2><div class="segments">${[7,14,30,0].map((n,i)=>opt('days:'+n,[t('Неделя'),t('2 недели'),t('30 дней'),t('Месяц')][i],p.days===n)).join('')}</div>
  <div class="date">${btn('prev',icon('chevron-left'),'plain',t('Назад'))}${btn('date',esc(shortDate(p)),'plain',t('Выбрать дату'))}${btn('next',icon('chevron-right'),'plain',t('Вперёд'))}</div>
  <div class="rangeLinks">${btn('range',icon('calendar',15)+t('От и до'),'plain')}${p.days?btn('fromNow',t('С сегодняшнего дня'),'plain'):''}</div>
  ${sheetSwitch('showWeeks','Показывать номера недель',withWeeks(p))}</div>
  <div class="block"><h2>${t('Макет')}</h2><div class="layouts">${shapes.map(t).map((s,i)=>opt('shape:'+i,icon(icons[i],20)+s,p.shape===i)).join('')}</div>
- ${p.shape?sheetSwitch('notes','Оставить место для заметок',withNotes(p)):''}
+ <div class="noteReveal" ${p.shape?'':'inert'}><div>${sheetSwitch('notes','Оставить место для заметок',withNotes(p))}</div></div>
  <div class="fontChoices">
  ${btn('fonts',t('Шрифт имени')+`<small style="font-family:'${titleFont(p)}'">${titleFont(p)}</small>`+icon('chevron-right'),'disclose fontChoice')}
  ${btn('habitFonts',t('Шрифт привычек')+`<small>${p.habitFont?'':t('Авто')+' · '}${habitFont(p)}</small>`+icon('chevron-right'),'disclose fontChoice')}
  </div>
  <h2>${t('Цвет')}</h2><div class="colors">${colors.map((c,i)=>btn('color:'+i,i===p.color?icon('check'):'','swatch',[t('Зелёный'),t('Синий'),t('Сиреневый'),t('Терракота'),t('Охра'),t('Графит')][i],'style="--c:'+c+'" aria-pressed="'+(i===p.color)+'"')).join('')}</div></div>
  ${[['rows','list',t('Привычки'),p.rows.length],['art','image',t('Рисунок'),t(artNames[p.art])]].map(([a,i,t,s])=>btn(a,icon(i)+t+'<small>'+s+'</small>'+icon('chevron-right'),'disclose')).join('')}
- </aside>
+ </div></aside>${scrollHints()}</div>
  <div class="stage"><div class="toolbar">${pages.length>1?t('Страниц')+' · '+pages.length:t('Предпросмотр')} <span>${icon('file',16)} A4 · ${t('Альбомная')}</span>${btn('zoom',icon('maximize'),'plain',t('Развернуть лист'))}</div>
- <div class="previewScroll"><div class="paper">${pages.map(sheet).join('')}</div></div></div>`
+ <div class="previewFrame"><div class="previewScroll"><div class="paper">${pages.map(sheet).join('')}</div></div>${scrollHints()}</div></div>`
  $('aside').scrollTop=settingsTop
  $('.previewScroll').scrollTop=previewTop
+ for(const area of document.querySelectorAll('aside,.previewScroll')){
+  area.onscroll=updateHints
+  hintObserver.observe(area)
+  hintObserver.observe(area.firstElementChild)
+ }
+ updateHints()
 }
-function save(){
- render()
+// Keep the sidebar mounted so focus, scroll and running transitions survive.
+function refreshLayout(p){
+ document.querySelectorAll('.layouts button').forEach((button,i)=>{
+  button.classList.toggle('selected',p.shape===i)
+  button.setAttribute('aria-pressed',String(p.shape===i))
+ })
+ $('.noteReveal').inert=!p.shape
+ $('[data-action=notes]').setAttribute('aria-checked',String(withNotes(p)))
+ $('[data-action=showWeeks]').setAttribute('aria-checked',String(withWeeks(p)))
+ $('.today span').hidden=!withWeeks(p)
+ const pages=paginate(p)
+ document.querySelectorAll('.paper table').forEach((table,i)=>{
+  const fragment=document.createElement('template')
+  fragment.innerHTML=sheet(pages[i])
+  table.replaceWith(fragment.content.querySelector('table'))
+ })
+}
+function save(refresh=render){
+ refresh(active())
  if(demo)return
  localStorage.setItem('person',active().id)
  const profiles=structuredClone(family)
@@ -287,11 +322,14 @@ document.onclick=e=>{
   dialog.querySelector('.selected').scrollIntoView({block:'nearest'})
   return
  }
- if(a==='showWeeks'||a==='notes'){
-  p[a]=!(a==='showWeeks'?withWeeks(p):withNotes(p))
-  save()
-  $(`[data-action="${a}"]`).focus({preventScroll:true})
+ if(a==='scroll'){
+  const area=e.target.closest('.edge').parentElement.firstElementChild
+  area.scrollBy({top:(k==='up'?-1:1)*area.clientHeight*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   return
+ }
+ if(a==='showWeeks'||a==='notes'||a==='shape'){
+  p[a]=a==='shape'?Number(k):!(a==='showWeeks'?withWeeks(p):withNotes(p))
+  return save(refreshLayout)
  }
  if(a==='theme')return cycleTheme()
  if(a==='refresh')return location.reload()
@@ -323,7 +361,7 @@ document.onclick=e=>{
   dialog.close()
  }
  else if(a==='font'){p.font=k;dialog.close()}
- else if(a==='color'||a==='shape')p[a]=Number(k)
+ else if(a==='color')p.color=Number(k)
  else return
  save()
 }

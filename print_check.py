@@ -43,6 +43,43 @@ with sync_playwright() as pw:
         current=family[0].id
         render()
     }""")
+    # Five profiles must stay on the same row even as a switch expands.
+    page.evaluate("()=>{active().days=14;active().shape=0;render()}")
+    for width in [320,768,1024]:
+        page.set_viewport_size({'width':width,'height':768})
+        assert page.evaluate("new Set([...document.querySelectorAll('.people button')].map(b=>b.offsetTop)).size===1")
+    page.wait_for_selector('.sidebar.below')
+    assert not page.locator('.sidebar').evaluate("e=>e.classList.contains('above')")
+    assert page.locator('.previewFrame .edge:visible').count()==0
+    page.click('.sidebar .down button')
+    page.wait_for_selector('.sidebar.above:not(.below)')
+    page.click('.sidebar .up button')
+    page.wait_for_selector('.sidebar.below:not(.above)')
+    page.evaluate("window.originalSidebar=document.querySelector('aside')")
+    page.click('[data-action="shape:1"]')
+    page.wait_for_selector('.noteReveal:not([inert])')
+    page.evaluate("()=>Promise.all(document.querySelector('.noteReveal').getAnimations().map(a=>a.finished))")
+    assert page.locator('.noteReveal').bounding_box()['height']>=44
+    assert page.evaluate("window.originalSidebar===document.querySelector('aside')")
+    for mode in ['dark','light']:
+        page.emulate_media(color_scheme=mode)
+        page.wait_for_selector('html[data-theme='+mode+']')
+        white='rgb(255, 255, 255)'
+        assert (page.locator('.paper article').evaluate('e=>getComputedStyle(e).backgroundColor')==white)==(mode=='light')
+        for action in ['showWeeks','notes','range','fromNow']:
+            control=page.locator('[data-action='+action+']')
+            control.hover()
+            assert control.evaluate('e=>getComputedStyle(e).backgroundColor')=='rgba(0, 0, 0, 0)'
+    page.emulate_media(color_scheme='dark')
+    page.click('[data-action="shape:0"]')
+    page.evaluate("()=>Promise.all(document.querySelector('.noteReveal').getAnimations().map(a=>a.finished))")
+    assert page.locator('.noteReveal').bounding_box()['height']==0
+    page.emulate_media(media='print')
+    page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+    assert page.locator('#print article').evaluate('e=>getComputedStyle(e).backgroundColor')==white
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.emulate_media(media='null')
+    page.evaluate("()=>{active().days=0;active().shape=2;render()}")
     # Printing a profile must never include the other four people.
     page.evaluate("()=>{window.printCalls=0;window.print=()=>{window.printCalls++;document.body.dataset.printed='yes'}}")
     page.click('[data-action="person:3"]')
@@ -72,7 +109,17 @@ with sync_playwright() as pw:
     assert notes.get_attribute('aria-checked')=='true'
     assert mark.bounding_box()['y'] < centered
     assert weeks_toggle.get_attribute('aria-checked')=='true'
+    def header_geometry():
+        return page.evaluate("""()=>[...document.querySelectorAll('.paper thead tr,.paper thead small')].map(e=>{
+            const r=e.getBoundingClientRect()
+            return [r.y,r.height]
+        })""")
+    before=header_geometry()
+    assert page.evaluate("""()=>[...document.querySelectorAll('.paper .week')].every(e=>
+        e.nextElementSibling.textContent==='пн' &&
+        e.getBoundingClientRect().bottom<=e.nextElementSibling.getBoundingClientRect().top+1)""")
     weeks_toggle.click()
+    assert before==header_geometry()
     assert weeks_toggle.get_attribute('aria-checked')=='false'
     assert page.locator('.paper .week').count()==0
     assert page.locator('.paper .months span').count()==1
@@ -144,7 +191,8 @@ with sync_playwright() as pw:
     page.evaluate("()=>{active().days=30;active().start='2026-12-29';render()}")
     assert page.locator('.paper .months').first.locator('span').count()==2
     weeks=page.locator('.paper thead').first.locator('th:not(:first-child) .week').all_text_contents()
-    assert [w for w in weeks if w]==['53','1','2','3','4']
+    assert weeks==['1','2','3','4']
+    assert page.evaluate("weekNumber(new Date(2026,11,28))")==53
     page.click('[data-action=habitFonts]')
     page.click('[data-action="habitFont:Unbounded"]')
     expected=page.locator('.paper article').count()

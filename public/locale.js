@@ -1,4 +1,6 @@
 const messages={
+ 'Прокрутить вверх':['Scroll up','Omhoog scrollen'],
+ 'Прокрутить вниз':['Scroll down','Omlaag scrollen'],
  'Шрифт имени':['Name font','Lettertype naam'],
  'Шрифт привычек':['Habit font','Lettertype gewoontes'],
  'Авто':['Auto','Auto'],
