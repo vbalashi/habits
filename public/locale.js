@@ -14,7 +14,6 @@ const messages={
  'Не удалось создать PDF. Попробуйте ещё раз.':['Could not create PDF. Try again.','PDF maken mislukt. Probeer opnieuw.'],
  'Оставить место для заметок':['Leave space for notes','Ruimte voor notities'],
 
- 'Настройки':["Settings", "Instellingen"],
  'Язык':["Language", "Taal"],
  'Тема':["Theme", "Thema"],
  'Системная':["System", "Systeem"],
@@ -130,7 +129,14 @@ const messages={
  'Собрать рюкзак':["Pack backpack", "Rugzak inpakken"],
 }
 let language=['en','nl'].includes(localStorage.getItem('language'))?localStorage.getItem('language'):'ru'
-let theme=localStorage.getItem('theme')||'system'
+const languages={ru:'Русский',en:'English',nl:'Nederlands'}
+const themes={
+ light:{icon:'sun',label:'Светлая',next:'dark'},
+ dark:{icon:'moon',label:'Тёмная',next:'system'},
+ system:{icon:'monitor',label:'Системная',next:'light'}
+}
+let theme=localStorage.getItem('theme')
+if(!Object.hasOwn(themes,theme))theme='system'
 const t=key=>language==='ru'?key:messages[key][language==='en'?0:1]
 const dark=matchMedia('(prefers-color-scheme: dark)')
 function applyPreferences(){

@@ -142,15 +142,19 @@ section img{flex:none}
 section img:not(.original){clip-path:inset(1.5%)}
 .notes td{vertical-align:top;padding-top:calc(6cqw / var(--rows) - .22cqw)}
 .s1 svg,.s2 svg{display:block;margin:auto;width:min(76%,2.5cqw,calc(23cqw / var(--rows)));fill:none;stroke:#9ca9a5;stroke-width:.85;stroke-linejoin:round}
-.preference{display:grid;grid-template-columns:1fr 2fr;align-items:center;margin:14px 0}
-select{font:inherit;color:inherit;background:inherit;padding:10px;border:1px solid var(--rule);border-radius:9px}
-header .plain{width:40px;height:40px}
+.preferences{position:relative;display:flex;flex:none;color:var(--muted)}
+.preferences .plain,.language{width:40px;height:40px;padding:0;border-radius:10px}
+.language{position:relative;display:grid;place-items:center}
+.language:hover{background:var(--tint)}
+.language:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.language select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.preferences output:not(:empty){position:absolute;z-index:3;top:calc(100% + 4px);left:20px;transform:translateX(-50%);background:#222828;color:white;padding:6px 10px;font-size:12px;border-radius:8px;pointer-events:none}
 @media screen and (max-width:480px){header button span{display:none}}
 @media screen{
  :root[data-theme=dark]{color-scheme:dark;--rule:#414949;--muted:#b5c1bf;color:#edf2f0}
  [data-theme=dark] :is(#app,dialog){--surface:#222929;--accent:color-mix(in srgb,var(--ink) 45%,white);--tint:color-mix(in srgb,var(--ink) 38%,#232929)}
  [data-theme=dark] :is(#app,.segments){background:#161b1b}
- [data-theme=dark] :is(header,aside,dialog,button:where(:not(.plain,.swatch,.primary,.segments button)),.segments .selected,input:not([type=checkbox],[type=radio]),select){background-color:var(--surface);border-color:var(--rule)}
+ [data-theme=dark] :is(header,aside,dialog,button:where(:not(.plain,.swatch,.primary,.segments button)),.segments .selected,input:not([type=checkbox],[type=radio])){background-color:var(--surface);border-color:var(--rule)}
  [data-theme=dark] :is(.toolbar span,.date button:nth-child(2)){color:inherit}
  [data-theme=dark] button.primary{background:var(--accent);color:#151c1c}
  [data-theme=dark] button:hover:not(:disabled,.primary,.swatch),[data-theme=dark] .layouts .selected{background:var(--tint);border-color:var(--accent)}
@@ -254,3 +258,7 @@ dialog:has(.fontPicker){width:min(94vw,800px)}
 .months span+span{border-left:.1cqw solid #98ada6}
 thead th{line-height:1.15}
 thead th small.week{font:400 .9cqw/1.2 Inter,sans-serif;height:1.08cqw;margin:0 0 .15cqw;color:#818b88}
+
+@media screen and (max-width:355px){
+ header strong{font-size:0;gap:0}
+}

@@ -60,7 +60,12 @@ function render(){
  const p=active(),pages=paginate(p)
  document.documentElement.style.setProperty('--ink',colors[p.color])
  $('#app').innerHTML=`<header><strong>${icon('flower',28)} habits</strong>
- ${btn('settings',icon('settings-2',20),'plain',t('Настройки'))}
+ <div class="preferences">
+ ${btn('theme',icon(themes[theme].icon,20),'plain',themeHint())}
+ <output aria-live="polite"></output>
+ <label class="language" title="${t('Язык')} · ${languages[language]}">${icon('globe',20)}
+ <select name="language" aria-label="${t('Язык')}">${Object.entries(languages).map(([id,name])=>`<option value="${id}" lang="${id}" ${language===id?'selected':''}>${name}</option>`).join('')}</select></label>
+ </div>
  ${btn('pdf','<span>'+t('Скачать PDF')+'</span><b>PDF</b>','download',t('Скачать PDF'))}
  ${btn('all',icon('users')+'<span>'+t('Семья')+' · '+family.length+'</span>','',t('Семья')+' · '+family.length)}
  ${btn('one',icon('printer')+'<span>'+t('Печать')+'<em> · '+esc(p.name)+'</em></span>','primary',t('Печать')+' · '+p.name)}</header>
@@ -213,23 +218,34 @@ async function printPages(list){
 }
 window.onafterprint=()=>$('#print').replaceChildren()
 window.addEventListener('beforeprint',()=>{if(family&&!$('#print').children.length)$('#print').innerHTML=sheets(active())})
-function settings(){
- const field=(title,key,value,options)=>`<label class="preference">${t(title)}
- <select name="${key}">${Object.entries(options).map(([id,label])=>`<option value="${id}" ${value===id?'selected':''}>${label}</option>`).join('')}</select></label>`
- modal(t('Настройки'),field('Язык','language',language,{ru:'Русский',en:'English',nl:'Nederlands'})+
- field('Тема','theme',theme,{system:t('Системная'),light:t('Светлая'),dark:t('Тёмная')}),data=>{
-  const changed=language!==data.get('language')
-  language=data.get('language')
-  theme=data.get('theme')
-  localStorage.setItem('language',language)
-  localStorage.setItem('theme',theme)
-  applyPreferences()
-  if(changed&&demo){
-   const examples=demoProfiles()
-   family.forEach((p,i)=>{p.name=examples[i].name;p.rows=examples[i].rows})
-  }
-  render()
- })
+function themeHint(){
+ const current=themes[theme]
+ return t('Тема')+' · '+t(current.label)+' → '+t(themes[current.next].label)
+}
+function cycleTheme(){
+ theme=themes[theme].next
+ localStorage.setItem('theme',theme)
+ applyPreferences()
+ const button=$('[data-action=theme]')
+ button.innerHTML=icon(themes[theme].icon,20)
+ button.title=themeHint()
+ button.setAttribute('aria-label',button.title)
+ const notice=$('.preferences output')
+ notice.textContent=t(themes[theme].label)
+ clearTimeout(themeTimer)
+ themeTimer=setTimeout(()=>notice.textContent='',1200)
+}
+let themeTimer
+function changeLanguage(value){
+ language=value
+ localStorage.setItem('language',language)
+ applyPreferences()
+ if(demo){
+  const examples=demoProfiles()
+  family.forEach((p,i)=>{p.name=examples[i].name;p.rows=examples[i].rows})
+ }
+ render()
+ $('.language select').focus({preventScroll:true})
 }
 function familyDialog(p){
  const selected=data=>data.getAll('person').map(i=>data.has('sync')?{...family[i],days:p.days,start:p.start}:family[i])
@@ -247,6 +263,7 @@ function familyDialog(p){
  form.onchange()
 }
 document.onchange=e=>{
+ if(e.target.matches('.language select'))return changeLanguage(e.target.value)
  if(e.target.matches('[data-notes]')){
   active().notes=e.target.checked
   save()
@@ -271,7 +288,7 @@ document.onclick=e=>{
   dialog.querySelector('.selected').scrollIntoView({block:'nearest'})
   return
  }
- if(a==='settings')return settings()
+ if(a==='theme')return cycleTheme()
  if(a==='refresh')return location.reload()
  if(a==='close')return dialog.close()
  if(a==='zoom')return $('#app').classList.toggle('zoom')

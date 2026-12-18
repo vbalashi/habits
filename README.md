@@ -1,6 +1,6 @@
 # Habits
 
-A self-hosted editor for printable family habit trackers. Give each person a different list, illustration and color, then print the whole family in one go. Check off habits on paper. Use the sliders in the header to choose Russian, English or Dutch and a light, dark or system theme. Both settings stay in your browser. The sheet stays white.
+A self-hosted editor for printable family habit trackers. Give each person a different list, illustration and color, then print the whole family in one go. Check off habits on paper. Use the globe in the header to choose Russian, English or Dutch. The adjacent button cycles through light, dark and system themes, shown as a sun, moon or monitor. Both settings stay in your browser. The sheet stays white.
 
 ![A red train from the illustration gallery](public/art/23.webp)
 

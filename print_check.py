@@ -8,6 +8,32 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(color_scheme="dark")
     page.goto(sys.argv[1], wait_until="networkidle")
+    # Preferences are local and must not modify the family's shared record.
+    writes=[]
+    page.on('request',lambda r: writes.append(r.url) if r.method=='PUT' else None)
+    toggle=page.locator('[data-action=theme]')
+    language=page.locator('.language select')
+    for mode,symbol,appearance in [('light','sun','light'),('dark','moon','dark'),('system','monitor','dark')]:
+        toggle.click()
+        assert page.evaluate("localStorage.theme")==mode
+        assert toggle.locator('use').get_attribute('href').endswith('#'+symbol)
+        assert page.locator('html').get_attribute('data-theme')==appearance
+    page.emulate_media(color_scheme='light')
+    page.wait_for_selector('html[data-theme=light]')
+    page.emulate_media(color_scheme='dark')
+    for lang in ['nl','en','ru']:
+        language.select_option(lang)
+        assert page.locator('html').get_attribute('lang')==lang
+        for width in [320,360,390,481,680,768,901,1024]:
+            page.set_viewport_size({'width':width,'height':768})
+            assert page.evaluate("""() => [...document.querySelectorAll('header button,header select')].every(e=>{
+                const r=e.getBoundingClientRect()
+                return r.left>=0 && r.right<=innerWidth && r.width>=32
+            })"""), (lang,width)
+        page.reload(wait_until='networkidle')
+        assert language.input_value()==lang
+        assert toggle.locator('use').get_attribute('href').endswith('#monitor')
+    assert not writes
     page.evaluate("""() => {
         if (!demo) throw Error('Use an empty demo database')
         family = [0,7,14,30,9].map((days,i)=>({
