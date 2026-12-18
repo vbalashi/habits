@@ -37,24 +37,30 @@ with sync_playwright() as pw:
     page.evaluate("""() => {
         if (!demo) throw Error('Use an empty demo database')
         family = [0,7,14,30,9].map((days,i)=>({
-            ...active(), name:'Sheet'+i, days, start:'2026-12-29', art:20,
+            ...active(), id:String(i), name:'Sheet'+i, days, start:'2026-12-29', art:20,
             shape:2, rows:Array.from({length:12},(_,j)=>'Row'+j)
         }))
         current=family[0].id
         render()
     }""")
-    for count in (1, 5):
+    # Printing a profile must never include the other four people.
+    page.evaluate("()=>{window.printCalls=0;window.print=()=>{window.printCalls++;document.body.dataset.printed='yes'}}")
+    page.click('[data-action="person:3"]')
+    page.click('[data-action=one]')
+    page.wait_for_selector('body[data-printed=yes]')
+    assert page.locator('#print h1').all_text_contents()==['Sheet3']
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.click('[data-action="person:0"]')
+    if browser.browser_type.name=='chromium':
         for margin in (0, 8, 15):
             page.add_style_tag(content=f'@page {{size:A4 landscape;margin:{margin}mm}}')
-            page.evaluate("n=>printPages(family.slice(0,n))", count)
             pdf = page.pdf(prefer_css_page_size=True, display_header_footer=True,
                            footer_template='<span style="font-size:10px">footer</span>')
             pages = PdfReader(io.BytesIO(pdf)).pages
-            assert len(pages)==count, (margin, count, len(pages))
-            for i, sheet in enumerate(pages):
-                text = sheet.extract_text()
-                assert f'Sheet{i}' in text and 'Row11' in text
-                assert abs(float(sheet.mediabox.width)-842)<2
+            assert len(pages)==1, (margin, len(pages))
+            text = pages[0].extract_text()
+            assert 'Sheet0' in text and 'Row11' in text
+            assert abs(float(pages[0].mediabox.width)-842)<2
     # The download must bypass the print dialog and honor the batch selection.
     page.evaluate("()=>{family[0].shape=1;family[0].notes=false;render()}")
     mark = page.locator('.paper td svg').first
@@ -74,11 +80,12 @@ with sync_playwright() as pw:
     for action, expected in [('pdf',1),('all',5),('subset',4)]:
         if action!='pdf':
             page.click('[data-action=all]')
+            assert page.locator('dialog footer button').all_text_contents()==['Отмена','Скачать PDF']
             if action=='subset':
                 page.uncheck('[name=person][value="0"]')
                 page.check('[name=sync]')
         with page.expect_download(timeout=30000) as event:
-            page.click('[data-action=pdf]' if action=='pdf' else 'button[value=pdf]')
+            page.click('[data-action=pdf]' if action=='pdf' else 'dialog footer .primary')
         download = event.value
         assert download.suggested_filename.endswith('.pdf')
         pages = PdfReader(download.path(), strict=True).pages
@@ -88,6 +95,7 @@ with sync_playwright() as pw:
             assert abs(float(sheet.mediabox.height)-595.276)<.01
             image=sheet['/Resources']['/XObject']['/Sheet']
             assert (image['/Width'],image['/Height'])==(3508,2480)
+    assert page.evaluate('window.printCalls')==1
     weeks_toggle.press('Space')
     assert page.locator('.paper .week').count()>0
     assert notes.get_attribute('aria-checked')=='true'

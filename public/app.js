@@ -70,7 +70,7 @@ function render(){
  <select name="language" aria-label="${t('Язык')}">${Object.entries(languages).map(([id,name])=>`<option value="${id}" lang="${id}" ${language===id?'selected':''}>${name}</option>`).join('')}</select></label>
  </div>
  ${btn('pdf','<span>'+t('Скачать PDF')+'</span><b>PDF</b>','download',t('Скачать PDF'))}
- ${btn('all',icon('users')+'<span>'+t('Семья')+' · '+family.length+'</span>','',t('Семья')+' · '+family.length)}
+ ${btn('all',icon('users')+'<span>'+t('PDF для семьи')+'</span>','',t('PDF для семьи'))}
  ${btn('one',icon('printer')+'<span>'+t('Печать')+'<em> · '+esc(p.name)+'</em></span>','primary',t('Печать')+' · '+p.name)}</header>
  <aside><div class="block"><h2>${t('Для кого')} <span class="personActions">${btn('edit',icon('pen-line',15),'plain',t('Изменить профиль'))}${btn('new',icon('plus',18),'plain add',t('Добавить человека'))}</span></h2>
  <div class="people">${family.map((v,i)=>opt('person:'+i,'<span>'+(art(v)||esc(v.name[0]))+'</span><em>'+esc(v.name)+'</em>',p.id===v.id)).join('')}
@@ -111,10 +111,10 @@ function save(){
   }
  })
 }
-function modal(title,body,action,accept=t('Сохранить'),extra=''){
+function modal(title,body,action,accept=t('Сохранить')){
  dialog.innerHTML=`<form><h2>${title}${btn('close',icon('x'),'plain',t('Закрыть'))}</h2>${body}
- <footer>${btn('close',t('Отмена'))}${extra}<button class="primary">${accept}</button></footer></form>`
- dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(action(new FormData(e.target),e.submitter?.value)!==false)dialog.close()}
+ <footer>${btn('close',t('Отмена'))}<button class="primary">${accept}</button></footer></form>`
+ dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(action(new FormData(e.target))!==false)dialog.close()}
  dialog.showModal()
  const selected=dialog.querySelector('.artpicker input:checked')
  if(selected)selected.parentElement.scrollIntoView({block:'nearest'})
@@ -214,8 +214,8 @@ function editRows(){
   if(a==='more')$('#rows div:last-child textarea').focus()
  }
 }
-async function printPages(list){
- $('#print').innerHTML=list.map(sheets).join('')
+async function printCurrent(){
+ $('#print').innerHTML=sheets(active())
  await Promise.all([...$('#print').querySelectorAll('img')].map(img=>img.decode().catch(()=>{})))
  await document.fonts.ready
  window.print()
@@ -253,12 +253,11 @@ function changeLanguage(value){
 }
 function familyDialog(p){
  const selected=data=>data.getAll('person').map(i=>data.has('sync')?{...family[i],days:p.days,start:p.start}:family[i])
- modal(t('Печать для семьи'),family.map((v,i)=>`<label class="batch"><input type="checkbox" name="person" value="${i}" checked>${esc(v.name)}<small>${period(v).title}</small></label>`).join('')+'<label class="batch"><input type="checkbox" name="sync">'+t('Всем на период выбранного листа')+'</label><p id="batchCount" aria-live="polite"></p>',(data,format)=>{
+ modal(t('PDF для семьи'),family.map((v,i)=>`<label class="batch"><input type="checkbox" name="person" value="${i}" checked>${esc(v.name)}<small>${period(v).title}</small></label>`).join('')+'<label class="batch"><input type="checkbox" name="sync">'+t('Всем на период выбранного листа')+'</label><p id="batchCount" aria-live="polite"></p>',data=>{
   const pages=selected(data)
   if(!pages.length){alert(t('Выберите хотя бы один лист'));return false}
-  if(format==='pdf')downloadPDF(pages)
-  else setTimeout(()=>printPages(pages),50)
- },t('Печать'),'<button value="pdf">'+t('Скачать PDF')+'</button>')
+  downloadPDF(pages)
+ },t('Скачать PDF'))
  const form=dialog.querySelector('form')
  form.onchange=()=>{
   const count=selected(new FormData(form)).reduce((n,v)=>n+paginate(v).length,0)
@@ -300,7 +299,7 @@ document.onclick=e=>{
  if(a==='zoom')return $('#app').classList.toggle('zoom')
  if(a==='person'){current=family[k].id;localStorage.setItem('person',current);return render()}
  if(a==='pdf')return downloadPDF([p])
- if(a==='one')return printPages([p])
+ if(a==='one')return printCurrent()
  if(a==='all')return familyDialog(p)
  if(['first','new','edit'].includes(a))return person(a)
  if(a==='remove'&&family.length>1){
