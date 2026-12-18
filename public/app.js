@@ -32,24 +32,27 @@ function profile(name,art=0,rows=Array(6).fill('')){
 }
 let family,rev,current,queue=Promise.resolve(),blocked=false,demo=false
 const active=()=>family.find(p=>p.id===current)||family[0]
+const withWeeks=p=>p.showWeeks??true
+const sheetSwitch=(key,label,on)=>btn(key,t(label)+'<i aria-hidden="true"></i>','sheetSwitch','','role="switch" aria-checked="'+on+'"')
 const withNotes=p=>p.notes??(p.shape===2)
 const starPath='M12 2 15 8.6 22.3 9.4 17 14.5 18.4 21.7 12 18.1 5.6 21.7 7 14.5 1.7 9.4 9 8.6Z'
 function layout(p){
  const {title,dates}=period(p)
  const weekdays={ru:'вс пн вт ср чт пт сб',en:'Su Mo Tu We Th Fr Sa',nl:'zo ma di wo do vr za'}[language].split(' ')
  const weekend=d=>[0,6].includes(d.getDay())
- return {...calendarBands(dates,p.width),title:title+p.folio,dates,weekdays,weekend,rowCount:p.printedRows.length,width:p.width}
+ return {...calendarBands(dates,p.width,withWeeks(p)),title:title+p.folio,dates,weekdays,weekend,rowCount:p.printedRows.length,width:p.width}
 }
 function sheets(p){return paginate(p).map(sheet).join('')}
 function sheet(p){
  const {title,dates,weekdays,weekend,rowCount,width,months,weeks}=layout(p)
+ const weekLabel=value=>weeks.length?`<small class="week">${value}</small>`:''
  const mark=p.shape===1?'<circle cx="12" cy="12" r="9.5"/>':`<path d="${starPath}"/>`
  const cells=dates.map(()=>p.shape?`<td><svg aria-hidden="true" viewBox="0 0 24 24">${mark}</svg></td>`:'<td></td>').join('')
  return `<article style="font-family:'${fontOf(p)}',sans-serif;--accent:${colors[p.color]};--cols:${dates.length};--rows:${rowCount};--label:${width}%">
  <section><div><h1 style="font-family:'${titleFont(p)}';font-size:${titleSize(p)/10}cqw;font-weight:${titleWeight(p)}">${esc(p.name)}</h1>${title}</div>${art(p)}</section>
  <div class="months">${months.map(m=>`<span style="grid-column:span ${m.count}">${m.label}</span>`).join('')}</div>
  <table><colgroup><col style="width:var(--label)">${dates.map(d=>'<col class="'+(weekend(d)?'weekend ':'')+(d.getDay()===1||d.getDate()===1?'monday':'')+'">').join('')}</colgroup>
- <thead><tr><th><small class="week">${t('нед.')}</small>${t('Привычки')}</th>${dates.map((d,i)=>`<th class="${weekend(d)?'off':''}"><small class="week">${weeks.find(w=>w.start===i)?.number||''}</small><small>${weekdays[d.getDay()]}</small>${d.getDate()}</th>`).join('')}</tr></thead>
+ <thead><tr><th>${weekLabel(t('нед.'))}${t('Привычки')}</th>${dates.map((d,i)=>`<th class="${weekend(d)?'off':''}">${weekLabel(weeks.find(w=>w.start===i)?.number||'')}<small>${weekdays[d.getDay()]}</small>${d.getDate()}</th>`).join('')}</tr></thead>
  <tbody style="font-family:'${habitFont(p)}',sans-serif" class="s${p.shape}${p.shape&&withNotes(p)?' notes':''}">${p.printedRows.map(row=>`<tr style="height:${row.height/10}cqw;--rows:${416.6/row.height}"><th style="font-size:${row.size/10}cqw">${row.lines.map(esc).join('<br>')}</th>${cells}</tr>`).join('')}</tbody></table></article>`
 }
 function render(){
@@ -73,11 +76,12 @@ function render(){
  <div class="people">${family.map((v,i)=>opt('person:'+i,'<span>'+(art(v)||esc(v.name[0]))+'</span><em>'+esc(v.name)+'</em>',p.id===v.id)).join('')}
  </div>
  ${demo?btn('first',t('Примеры · Создать свою семью'),'demo'):''}</div>
- <div class="block"><h2>${t('Период')}<small class="today">${t('Сегодня')} · ${today.toLocaleDateString(language,{day:'numeric',month:'long'})} · ${t('нед.')} ${weekNumber(today)}</small></h2><div class="segments">${[7,14,30,0].map((n,i)=>opt('days:'+n,[t('Неделя'),t('2 недели'),t('30 дней'),t('Месяц')][i],p.days===n)).join('')}</div>
+ <div class="block"><h2>${t('Период')}<small class="today">${t('Сегодня')} · ${today.toLocaleDateString(language,{day:'numeric',month:'long'})}${withWeeks(p)?' · '+t('нед.')+' '+weekNumber(today):''}</small></h2><div class="segments">${[7,14,30,0].map((n,i)=>opt('days:'+n,[t('Неделя'),t('2 недели'),t('30 дней'),t('Месяц')][i],p.days===n)).join('')}</div>
  <div class="date">${btn('prev',icon('chevron-left'),'plain',t('Назад'))}${btn('date',esc(shortDate(p)),'plain',t('Выбрать дату'))}${btn('next',icon('chevron-right'),'plain',t('Вперёд'))}</div>
- <div class="rangeLinks">${btn('range',icon('calendar',15)+t('От и до'),'plain')}${p.days?btn('fromNow',t('С сегодняшнего дня'),'plain'):''}</div></div>
+ <div class="rangeLinks">${btn('range',icon('calendar',15)+t('От и до'),'plain')}${p.days?btn('fromNow',t('С сегодняшнего дня'),'plain'):''}</div>
+ ${sheetSwitch('showWeeks','Показывать номера недель',withWeeks(p))}</div>
  <div class="block"><h2>${t('Макет')}</h2><div class="layouts">${shapes.map(t).map((s,i)=>opt('shape:'+i,icon(icons[i],20)+s,p.shape===i)).join('')}</div>
- ${p.shape?`<label class="notesToggle"><input type="checkbox" data-notes ${withNotes(p)?'checked':''}>${t('Оставить место для заметок')}</label>`:''}
+ ${p.shape?sheetSwitch('notes','Оставить место для заметок',withNotes(p)):''}
  <div class="fontChoices">
  ${btn('fonts',t('Шрифт имени')+`<small style="font-family:'${titleFont(p)}'">${titleFont(p)}</small>`+icon('chevron-right'),'disclose fontChoice')}
  ${btn('habitFonts',t('Шрифт привычек')+`<small>${p.habitFont?'':t('Авто')+' · '}${habitFont(p)}</small>`+icon('chevron-right'),'disclose fontChoice')}
@@ -264,10 +268,6 @@ function familyDialog(p){
 }
 document.onchange=e=>{
  if(e.target.matches('.language select'))return changeLanguage(e.target.value)
- if(e.target.matches('[data-notes]')){
-  active().notes=e.target.checked
-  save()
- }
 }
 document.onclick=e=>{
  const [a,k]=e.target.closest('button')?.dataset.action?.split(':')||[]
@@ -286,6 +286,12 @@ document.onclick=e=>{
   dialog.innerHTML=`<h2>${t(habits?'Шрифт привычек':'Шрифт имени')}${btn('close',icon('x'),'plain',t('Закрыть'))}</h2><div class="fontPicker ${habits?'habitSamples':''}">${tiles.join('')}</div>`
   dialog.showModal()
   dialog.querySelector('.selected').scrollIntoView({block:'nearest'})
+  return
+ }
+ if(a==='showWeeks'||a==='notes'){
+  p[a]=!(a==='showWeeks'?withWeeks(p):withNotes(p))
+  save()
+  $(`[data-action="${a}"]`).focus({preventScroll:true})
   return
  }
  if(a==='theme')return cycleTheme()

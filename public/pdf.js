@@ -84,8 +84,9 @@ async function paintSheet(ctx,p){
   text(m.label,x+dx*m.count/2,170,12,accent,600,'center',m.count*dx-2,'Inter')
   if(m.start)line(x,162,x,bottom,'#98ada6',1)
  }
- text(t('нед.'),left,top+8,9,'#818b88',400,'left',100,'Inter')
- text(t('Привычки'),left,top+32,14,muted,500)
+ const headerShift=weeks.length?0:7
+ if(weeks.length)text(t('нед.'),left,top+8,9,'#818b88',400,'left',100,'Inter')
+ text(t('Привычки'),left,top+32-headerShift,14,muted,500)
  const star=new Path2D(starPath)
  dates.forEach((date,i)=>{
   const x=start+i*dx,mid=x+dx/2,day=date.getDay(),off=weekend(date)
@@ -97,8 +98,8 @@ async function paintSheet(ctx,p){
   else if(!p.shape)line(x,top,x,bottom,'#bbc8c3',.85)
   const week=weeks.find(w=>w.start===i)
   if(week)text(String(week.number),mid,top+8,9,'#818b88',400,'center',dx,'Inter')
-  text(weekdays[day],mid,top+22,11,off?accent:muted,400,'center')
-  text(String(date.getDate()),mid,top+38,13,off?accent:ink,600,'center')
+  text(weekdays[day],mid,top+22-headerShift,11,off?accent:muted,400,'center')
+  text(String(date.getDate()),mid,top+38-headerShift,13,off?accent:ink,600,'center')
   if(!p.shape)return
   for(const row of p.printedRows){
    const size=Math.min(dx*.76,25,230*row.height/416.6)

@@ -44,6 +44,7 @@ class FamilyTest(unittest.TestCase):
                     self.assertTrue(server.valid([dict(profile,art=art)]))
                 self.assertFalse(server.valid([dict(profile,art=23)]))
                 for notes in (True,False):
-                    self.assertTrue(server.valid([dict(profile,notes=notes)]))
+                    self.assertTrue(server.valid([dict(profile,notes=notes,showWeeks=not notes)]))
                 self.assertFalse(server.valid([dict(profile,notes=1)]))
+                self.assertFalse(server.valid([dict(profile,showWeeks="false")]))
                 http.shutdown()

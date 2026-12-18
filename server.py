@@ -22,11 +22,11 @@ def valid(profiles):
         return False
     ids = set()
     for p in profiles:
-        if not isinstance(p,dict) or type(p.get("notes",False)) is not bool:
+        if not isinstance(p,dict) or any(type(p.get(k,False)) is not bool for k in ("notes","showWeeks")):
             return False
         if any(p.get(key,"Inter") not in FONTS for key in ("font","habitFont")):
             return False
-        if set(p) - {"notes","font","habitFont"} != {"id","name","art","color","days","start","shape","rows"}:
+        if set(p) - {"notes","showWeeks","font","habitFont"} != {"id","name","art","color","days","start","shape","rows"}:
             return False
         if not isinstance(p["id"], str) or not 1 <= len(p["id"]) <= 64 or p["id"] in ids:
             return False

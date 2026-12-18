@@ -88,14 +88,14 @@ function weekNumber(date){
  thursday.setUTCDate(thursday.getUTCDate()+3-(thursday.getUTCDay()+6)%7)
  return 1+Math.floor((thursday-Date.UTC(thursday.getUTCFullYear(),0,1))/604800000)
 }
-function calendarBands(dates,width){
+function calendarBands(dates,width,showWeeks){
  const dx=910.8*(1-width/100)/dates.length
  const months=[]
  const weeks=[]
  dates.forEach((date,i)=>{
   if(!i||date.getDate()===1)months.push({date,start:i,count:0})
   months.at(-1).count++
-  if(!i||date.getDay()===1)weeks.push({start:i,number:weekNumber(date)})
+  if(showWeeks&&(!i||date.getDay()===1))weeks.push({start:i,number:weekNumber(date)})
  })
  for(const group of months){
   const space=dx*group.count

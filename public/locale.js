@@ -3,6 +3,7 @@ const messages={
  'Шрифт привычек':['Habit font','Lettertype gewoontes'],
  'Авто':['Auto','Auto'],
  'Сегодня':['Today','Vandaag'],
+ 'Показывать номера недель':['Show week numbers','Weeknummers tonen'],
  'нед.':['wk','wk'],
  'Страниц':['Pages','Pagina’s'],
  'Страница':['Page','Pagina'],

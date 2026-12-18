@@ -59,8 +59,18 @@ with sync_playwright() as pw:
     page.evaluate("()=>{family[0].shape=1;family[0].notes=false;render()}")
     mark = page.locator('.paper td svg').first
     centered = mark.bounding_box()['y']
-    page.check('[data-notes]')
+    notes=page.locator('[role=switch][data-action=notes]')
+    weeks_toggle=page.locator('[role=switch][data-action=showWeeks]')
+    assert notes.get_attribute('aria-checked')=='false'
+    notes.click()
+    assert notes.get_attribute('aria-checked')=='true'
     assert mark.bounding_box()['y'] < centered
+    assert weeks_toggle.get_attribute('aria-checked')=='true'
+    weeks_toggle.click()
+    assert weeks_toggle.get_attribute('aria-checked')=='false'
+    assert page.locator('.paper .week').count()==0
+    assert page.locator('.paper .months span').count()==1
+    assert page.evaluate('()=>layout(paginate(family[1])[0]).weeks.length>0')
     for action, expected in [('pdf',1),('all',5),('subset',4)]:
         if action!='pdf':
             page.click('[data-action=all]')
@@ -78,6 +88,9 @@ with sync_playwright() as pw:
             assert abs(float(sheet.mediabox.height)-595.276)<.01
             image=sheet['/Resources']['/XObject']['/Sheet']
             assert (image['/Width'],image['/Height'])==(3508,2480)
+    weeks_toggle.press('Space')
+    assert page.locator('.paper .week').count()>0
+    assert notes.get_attribute('aria-checked')=='true'
     # Long rows and mixed fonts must use the same page breaks in every output.
     page.evaluate("""() => {
         Object.assign(active(), {rows:Array.from({length:13},(_,i)=>'Habit '+i)})
